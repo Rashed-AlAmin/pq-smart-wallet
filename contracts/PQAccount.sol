@@ -8,6 +8,7 @@ import {SIG_VALIDATION_FAILED, SIG_VALIDATION_SUCCESS} from "account-abstraction
 import {IPQVerifier, PQVerifierResult} from "../bench/src/IPQVerifier.sol";
 
 /// Minimal ERC-4337 v0.7 account. It is identical for every scheme except the verifier address and key.
+/// BENCH ACCOUNT ONLY: no verifier allow-list or codehash pin, key in plain storage slot 0; NOT a 7702 delegate.
 /// RESEARCH DEMO, NOT AUDITED.
 /// The signature covers userOpHash, which already binds the chainId and the EntryPoint (gate case A5).
 /// Any verifier failure, false result or revert, becomes SIG_VALIDATION_FAILED and never a revert (gate case A3).

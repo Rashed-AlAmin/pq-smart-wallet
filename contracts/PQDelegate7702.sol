@@ -24,21 +24,23 @@ import {IPQVerifier, PQVerifierResult} from "../bench/src/IPQVerifier.sol";
 /// A quantum attacker who recovers that key wins. Closing this needs a protocol change (EIP-7932 / EIP-8141 /
 /// key deactivation). This contract shows the opt-in path and its gas cost, not full quantum safety.
 ///
-/// What is guaranteed about the verifier (blind reviews 1+2, M-1):
+/// What is guaranteed about the verifier:
 ///  - Only a verifier whose EXTCODEHASH is in this deployment's immutable ALLOW-LIST can be bound. The list is set in
 ///    the constructor and cannot change. It is meant for vetted builds whose bytecode contains no SLOAD, SSTORE,
 ///    TLOAD/TSTORE, CALL/STATICCALL/DELEGATECALL/CALLCODE or SELFDESTRUCT (checked by bench/verifier_purity.py), so
 ///    their behaviour depends only on their code, the input, and the code of the (immutable SSTORE2) key pointer.
-///  - The hash is recorded at binding and re-checked on every UserOp. If the code at that address ever changes, all
-///    validation FAILS.
+///  - The hash is recorded at binding and re-checked on every UserOp, both against the bound hash and against THIS
+///    deployment's allow-list. If the code changes, or the active deployment does not list it (e.g. after re-delegating
+///    to a deployment that dropped it, or a binding left in storage by an earlier delegate), validation FAILS closed.
+///    To move: re-delegate to a deployment that lists the old verifier, rotateKey to a listed one, then move.
 ///  - An EIP-7702-delegated EOA (code 0xef0100||target) is never accepted as a verifier.
 ///  - This contract does NOT check that the allow-list itself is correct. That is the deployer's (vetting) job.
 /// rotateKey (EntryPoint only, so authorised by the CURRENT factors) moves to another allow-listed verifier and key,
 /// with a fresh proof by the new key. Proofs carry an epoch that increments on every bind/rotate, plus a bind/rotate
 /// tag, so an old proof can never be replayed.
-/// Recovery (blind review 2, L-2): if validation becomes impossible (e.g. the PQ key is lost), the only way out is
+/// Recovery: if validation becomes impossible (e.g. the PQ key is lost), the only way out is
 /// the EOA key re-delegating, which is the same accepted EIP-7702 limit stated above. There is no in-contract recovery.
-/// Storage (blind review 2, L-3): no build of this delegate has ever been deployed, so v1 has no legacy layout to
+/// Storage: no build of this delegate has ever been deployed, so v1 has no legacy layout to
 /// migrate and the namespace stays pqwallet.delegate.v1. Any future layout change must use a new namespace.
 contract PQDelegate7702 is IAccount {
     enum Mode {
@@ -155,14 +157,14 @@ contract PQDelegate7702 is IAccount {
     {
         bytes memory code = address(verifier).code;
         if (code.length == 0) revert NoVerifierCode();
-        if (code.length == 23 && bytes3(code) == 0xef0100) revert DelegatedVerifier(); // review 2, L-1
+        if (code.length == 23 && bytes3(code) == 0xef0100) revert DelegatedVerifier(); // a 7702-delegated EOA is never a verifier
         bytes32 ch = address(verifier).codehash;
-        if (!isAllowedVerifierCodeHash(ch)) revert VerifierNotAllowed(ch); // review 2, M-1
+        if (!isAllowedVerifierCodeHash(ch)) revert VerifierNotAllowed(ch);
         if (!_pqValid(verifier, key, proofDigest(rotate, verifier, key), proofSig)) revert BadProof();
         l.verifier = verifier;
         l.pqKey = key;
         l.verifierCodeHash = ch;
-        l.epoch += 1; // review 2, I-1: every earlier proof is now stale
+        l.epoch += 1; // every earlier proof is now stale
         emit PQKeySet(address(verifier), keccak256(key), ch);
     }
 
@@ -187,8 +189,11 @@ contract PQDelegate7702 is IAccount {
         Layout storage l = _l();
         Mode m = l.mode;
         if (m == Mode.UNSET) return SIG_VALIDATION_FAILED;
-        // M-1: the verifier's code must be exactly what was bound (EXTCODEHASH is allowed in ERC-7562 validation)
+        // the verifier's code must be exactly what was bound (EXTCODEHASH is allowed in ERC-7562 validation)
         if (address(l.verifier).codehash != l.verifierCodeHash) return SIG_VALIDATION_FAILED;
+        // the bound verifier must ALSO be on THIS deployment's allow-list: storage survives re-delegation, so a binding
+        // made under another deployment (or left by an earlier delegate) must not stay live if it isn't listed here
+        if (!isAllowedVerifierCodeHash(l.verifierCodeHash)) return SIG_VALIDATION_FAILED;
         (bool decoded, bytes memory ecdsaSig, bytes memory pqSig) = _split(sig);
         if (!decoded) return SIG_VALIDATION_FAILED;
         if (m == Mode.HYBRID) {
@@ -241,7 +246,7 @@ contract PQDelegate7702 is IAccount {
         emit PQOnlyEnabled();
     }
 
-    // ------------------------------------------------------------------ token receiver hooks (blind review L-2)
+    // ------------------------------------------------------------------ token receiver hooks
     // Once delegated, the address has code, so safeTransferFrom of ERC-721/1155 would revert without these.
     function onERC721Received(address, address, uint256, bytes calldata) external pure returns (bytes4) {
         return this.onERC721Received.selector;

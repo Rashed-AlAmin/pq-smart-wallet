@@ -466,6 +466,32 @@ contract Delegate7702Test is Test {
         assertEq(acct.pqKey(), pqKey, "D15 fresh proof rejected");
     }
 
+    // ---- D16: the allow-list is re-checked on EVERY UserOp (storage survives re-delegation) ----
+    function test_D16_delistedVerifierFailsAfterRedelegation() public {
+        _bind(); // bound under deployment A, which lists v
+        assertEq(_vd(_sign(_op(_pay()), 0)), 0, "D16 control: valid under A");
+        // deployment B does not list v (e.g. v was found forgeable): same storage, different immutables
+        PQDelegate7702 implB = new PQDelegate7702(IEntryPoint(address(ep)), [keccak256("some other verifier"), bytes32(0), bytes32(0), bytes32(0)]);
+        vm.signAndAttachDelegation(address(implB), EOA_SK);
+        assertEq(_vd(_sign(_op(_pay()), 0)), 1, "D16 delisted verifier still validates after re-delegation");
+        // back to A: works again (the binding itself is intact)
+        vm.signAndAttachDelegation(address(impl), EOA_SK);
+        assertEq(_vd(_sign(_op(_pay()), 0)), 0, "D16 binding lost after returning to A");
+    }
+
+    function test_D16_sleeperBindingIsNotLive() public {
+        // an earlier (bad) delegate left a HYBRID binding to an accept-everything verifier in our namespace
+        AcceptAllVerifier aa = new AcceptAllVerifier();
+        bytes32 slot = keccak256(abi.encode(uint256(keccak256("pqwallet.delegate.v1")) - 1)) & ~bytes32(uint256(0xff));
+        vm.store(eoa, slot, bytes32((uint256(uint160(address(aa))) << 8) | uint256(uint8(PQDelegate7702.Mode.HYBRID))));
+        vm.store(eoa, bytes32(uint256(slot) + 2), address(aa).codehash);
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.HYBRID), "D16 setup: sleeper not in place");
+        assertEq(address(acct.pqVerifier()), address(aa), "D16 setup: verifier slot");
+        PackedUserOperation memory op = _op(_pay());
+        op.signature = abi.encode(_ecdsa(ep.getUserOpHash(op)), hex"00"); // garbage PQ part that accept-all would pass
+        assertEq(_vd(op), 1, "D16 sleeper binding with a non-listed verifier validated");
+    }
+
     // ---- gas ----
     function test_gas_delegate() public {
         _bind();
