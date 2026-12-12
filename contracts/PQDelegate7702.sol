@@ -24,9 +24,22 @@ import {IPQVerifier, PQVerifierResult} from "../bench/src/IPQVerifier.sol";
 /// A quantum attacker who recovers that key wins. Closing this needs a protocol change (EIP-7932 / EIP-8141 /
 /// key deactivation). This contract shows the opt-in path and its gas cost, not full quantum safety.
 ///
-/// Verifier pinning (blind review M-1): the verifier is the user's choice (no allow-list), but its EXTCODEHASH is
-/// recorded at binding and checked on every UserOp, so a proxied or changed verifier makes validation FAIL, not pass.
-/// rotateKey (EntryPoint only, so authorised by the CURRENT factors) moves to a new verifier and key with a fresh proof.
+/// What is guaranteed about the verifier (blind reviews 1+2, M-1):
+///  - Only a verifier whose EXTCODEHASH is in this deployment's immutable ALLOW-LIST can be bound. The list is set in
+///    the constructor and cannot change. It is meant for vetted builds whose bytecode contains no SLOAD, SSTORE,
+///    TLOAD/TSTORE, CALL/STATICCALL/DELEGATECALL/CALLCODE or SELFDESTRUCT (checked by bench/verifier_purity.py), so
+///    their behaviour depends only on their code, the input, and the code of the (immutable SSTORE2) key pointer.
+///  - The hash is recorded at binding and re-checked on every UserOp. If the code at that address ever changes, all
+///    validation FAILS.
+///  - An EIP-7702-delegated EOA (code 0xef0100||target) is never accepted as a verifier.
+///  - This contract does NOT check that the allow-list itself is correct. That is the deployer's (vetting) job.
+/// rotateKey (EntryPoint only, so authorised by the CURRENT factors) moves to another allow-listed verifier and key,
+/// with a fresh proof by the new key. Proofs carry an epoch that increments on every bind/rotate, plus a bind/rotate
+/// tag, so an old proof can never be replayed.
+/// Recovery (blind review 2, L-2): if validation becomes impossible (e.g. the PQ key is lost), the only way out is
+/// the EOA key re-delegating, which is the same accepted EIP-7702 limit stated above. There is no in-contract recovery.
+/// Storage (blind review 2, L-3): no build of this delegate has ever been deployed, so v1 has no legacy layout to
+/// migrate and the namespace stays pqwallet.delegate.v1. Any future layout change must use a new namespace.
 contract PQDelegate7702 is IAccount {
     enum Mode {
         UNSET,
@@ -40,13 +53,20 @@ contract PQDelegate7702 is IAccount {
         IPQVerifier verifier;
         bytes pqKey;
         bytes32 verifierCodeHash; // appended (never reorder: storage survives re-delegation)
+        uint64 epoch; // appended: increments on every bind/rotate; part of every proof digest
     }
 
     // keccak256(abi.encode(uint256(keccak256("pqwallet.delegate.v1")) - 1)) & ~bytes32(uint256(0xff))
     bytes32 private constant LAYOUT_SLOT = 0x13d7a65b60abf2ac939753bc3081e8b08507c8db711c69054eda5e39ca2ca400;
     bytes32 private constant BIND_TAG = keccak256("PQ-DELEGATE/v1/bind-key");
+    bytes32 private constant ROTATE_TAG = keccak256("PQ-DELEGATE/v1/rotate-key");
 
     IEntryPoint public immutable entryPoint;
+    // Immutable allow-list of vetted verifier EXTCODEHASHes (up to 4; unused entries are zero and never match code).
+    bytes32 private immutable ALLOWED_0;
+    bytes32 private immutable ALLOWED_1;
+    bytes32 private immutable ALLOWED_2;
+    bytes32 private immutable ALLOWED_3;
 
     event PQKeySet(address indexed verifier, bytes32 keyHash, bytes32 verifierCodeHash);
     event PQOnlyEnabled();
@@ -56,9 +76,19 @@ contract PQDelegate7702 is IAccount {
     error WrongMode(Mode current);
     error BadProof();
     error NoVerifierCode();
+    error DelegatedVerifier();
+    error VerifierNotAllowed(bytes32 codehash);
 
-    constructor(IEntryPoint ep) {
+    constructor(IEntryPoint ep, bytes32[4] memory allowedVerifierCodeHashes) {
         entryPoint = ep;
+        ALLOWED_0 = allowedVerifierCodeHashes[0];
+        ALLOWED_1 = allowedVerifierCodeHashes[1];
+        ALLOWED_2 = allowedVerifierCodeHashes[2];
+        ALLOWED_3 = allowedVerifierCodeHashes[3];
+    }
+
+    function isAllowedVerifierCodeHash(bytes32 h) public view returns (bool) {
+        return h != bytes32(0) && h != keccak256("") && (h == ALLOWED_0 || h == ALLOWED_1 || h == ALLOWED_2 || h == ALLOWED_3);
     }
 
     function _l() private pure returns (Layout storage l) {
@@ -85,10 +115,19 @@ contract PQDelegate7702 is IAccount {
         return _l().verifierCodeHash;
     }
 
-    /// The message the PQ key signs to prove possession when it is bound to this account. Binding the chain, the
-    /// account, the verifier and the key hash stops a proof from being replayed onto another account, chain or key.
-    function bindDigest(IPQVerifier verifier, bytes calldata key) public view returns (bytes32) {
-        return keccak256(abi.encode(BIND_TAG, block.chainid, address(this), address(verifier), keccak256(key)));
+    function epoch() external view returns (uint64) {
+        return _l().epoch;
+    }
+
+    /// The message the NEW PQ key signs to prove possession when it is bound (setPQKey) or rotated in (rotateKey).
+    /// It binds the operation (bind vs rotate), the chain, the account, the verifier, the key hash and the CURRENT
+    /// epoch, so a proof cannot be replayed onto another account, chain, key, operation or a later epoch.
+    function proofDigest(bool rotate, IPQVerifier verifier, bytes calldata key) public view returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                rotate ? ROTATE_TAG : BIND_TAG, block.chainid, address(this), address(verifier), keccak256(key), _l().epoch
+            )
+        );
     }
 
     // ------------------------------------------------------------------ setup (ECDSA via the EOA's own tx + PQ proof)
@@ -97,7 +136,7 @@ contract PQDelegate7702 is IAccount {
         if (msg.sender != address(this)) revert NotSelf();
         Layout storage l = _l();
         if (l.mode != Mode.UNSET) revert WrongMode(l.mode);
-        _bindKey(l, verifier, key, proofSig);
+        _bindKey(l, false, verifier, key, proofSig);
         l.mode = Mode.HYBRID;
     }
 
@@ -108,16 +147,22 @@ contract PQDelegate7702 is IAccount {
         if (msg.sender != address(entryPoint)) revert NotEntryPoint();
         Layout storage l = _l();
         if (l.mode == Mode.UNSET) revert WrongMode(l.mode);
-        _bindKey(l, newVerifier, newKey, newProofSig);
+        _bindKey(l, true, newVerifier, newKey, newProofSig);
     }
 
-    function _bindKey(Layout storage l, IPQVerifier verifier, bytes calldata key, bytes calldata proofSig) private {
+    function _bindKey(Layout storage l, bool rotate, IPQVerifier verifier, bytes calldata key, bytes calldata proofSig)
+        private
+    {
+        bytes memory code = address(verifier).code;
+        if (code.length == 0) revert NoVerifierCode();
+        if (code.length == 23 && bytes3(code) == 0xef0100) revert DelegatedVerifier(); // review 2, L-1
         bytes32 ch = address(verifier).codehash;
-        if (address(verifier).code.length == 0) revert NoVerifierCode();
-        if (!_pqValid(verifier, key, bindDigest(verifier, key), proofSig)) revert BadProof();
+        if (!isAllowedVerifierCodeHash(ch)) revert VerifierNotAllowed(ch); // review 2, M-1
+        if (!_pqValid(verifier, key, proofDigest(rotate, verifier, key), proofSig)) revert BadProof();
         l.verifier = verifier;
         l.pqKey = key;
         l.verifierCodeHash = ch;
+        l.epoch += 1; // review 2, I-1: every earlier proof is now stale
         emit PQKeySet(address(verifier), keccak256(key), ch);
     }
 

@@ -10,6 +10,7 @@ import {EntryPoint} from "account-abstraction/core/EntryPoint.sol";
 import {IEntryPoint} from "account-abstraction/interfaces/IEntryPoint.sol";
 import {PackedUserOperation} from "account-abstraction/interfaces/PackedUserOperation.sol";
 import {PermitToken, NFT721, Multi1155, AcceptAllVerifier} from "./mocks/Tokens.sol";
+import {ZKNOX_falcon} from "ETHFALCON/ZKNOX_falcon.sol";
 
 contract Dummy {
     function hello() external pure returns (uint256) {
@@ -56,7 +57,7 @@ contract Delegate7702Test is Test {
     function setUp() public {
         ep = new EntryPoint();
         v = new ZKNOX_ethfalcon();
-        impl = new PQDelegate7702(IEntryPoint(address(ep)));
+        impl = new PQDelegate7702(IEntryPoint(address(ep)), [address(v).codehash, bytes32(0), bytes32(0), bytes32(0)]);
         eoa = payable(vm.addr(EOA_SK));
         vm.signAndAttachDelegation(address(impl), EOA_SK);
         acct = PQDelegate7702(eoa);
@@ -66,7 +67,7 @@ contract Delegate7702Test is Test {
     }
 
     function _bind() internal {
-        bytes memory proof = _pq(0, acct.bindDigest(IPQVerifier(address(v)), pqKey));
+        bytes memory proof = _pq(0, acct.proofDigest(false, IPQVerifier(address(v)), pqKey));
         vm.prank(eoa);
         acct.setPQKey(IPQVerifier(address(v)), pqKey, proof);
     }
@@ -131,13 +132,13 @@ contract Delegate7702Test is Test {
         acct.setPQKey(iv, pqKey, wrongDigestProof);
 
         // proof by a different PQ key than the one being bound
-        bytes memory otherKeyProof = _pq(1, acct.bindDigest(iv, pqKey));
+        bytes memory otherKeyProof = _pq(1, acct.proofDigest(false, iv, pqKey));
         vm.prank(eoa);
         vm.expectRevert(PQDelegate7702.BadProof.selector);
         acct.setPQKey(iv, pqKey, otherKeyProof);
 
         // valid proof, but the caller is not the EOA itself
-        bytes memory good = _pq(0, acct.bindDigest(iv, pqKey));
+        bytes memory good = _pq(0, acct.proofDigest(false, iv, pqKey));
         vm.prank(address(0xBAD));
         vm.expectRevert(PQDelegate7702.NotSelf.selector);
         acct.setPQKey(iv, pqKey, good);
@@ -146,11 +147,11 @@ contract Delegate7702Test is Test {
     }
 
     function test_D1_proofDoesNotReplayAcrossAccounts() public {
-        // a proof made for ANOTHER account's bindDigest must fail here
+        // a proof made for ANOTHER account's proof digest must fail here
         uint256 sk2 = uint256(keccak256("PQ-BENCH/v1/delegate/eoa-2"));
         address payable eoa2 = payable(vm.addr(sk2));
         vm.signAndAttachDelegation(address(impl), sk2);
-        bytes memory proofForEoa2 = _pq(0, PQDelegate7702(eoa2).bindDigest(IPQVerifier(address(v)), pqKey));
+        bytes memory proofForEoa2 = _pq(0, PQDelegate7702(eoa2).proofDigest(false, IPQVerifier(address(v)), pqKey));
         vm.prank(eoa);
         vm.expectRevert(PQDelegate7702.BadProof.selector);
         acct.setPQKey(IPQVerifier(address(v)), pqKey, proofForEoa2);
@@ -208,7 +209,7 @@ contract Delegate7702Test is Test {
     function test_D5_killswitchIsOneWay() public {
         _toPQOnly();
         // the EOA key alone cannot re-bind or reset
-        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory proof = _pq(1, acct.proofDigest(false, IPQVerifier(address(v)), otherPqKey));
         vm.prank(eoa);
         vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.WrongMode.selector, PQDelegate7702.Mode.PQ_ONLY));
         acct.setPQKey(IPQVerifier(address(v)), otherPqKey, proof);
@@ -221,7 +222,7 @@ contract Delegate7702Test is Test {
 
     function test_D5_hybridKeyCannotBeRotatedByECDSA() public {
         _bind();
-        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory proof = _pq(1, acct.proofDigest(false, IPQVerifier(address(v)), otherPqKey));
         vm.prank(eoa);
         vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.WrongMode.selector, PQDelegate7702.Mode.HYBRID));
         acct.setPQKey(IPQVerifier(address(v)), otherPqKey, proof);
@@ -272,7 +273,7 @@ contract Delegate7702Test is Test {
 
     function test_D9_rotateKeyHybrid() public {
         _bind();
-        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory proof = _pq(1, acct.proofDigest(true, IPQVerifier(address(v)), otherPqKey));
         _handle(_rotateOp(IPQVerifier(address(v)), otherPqKey, proof, 0));
         assertEq(acct.pqKey(), otherPqKey, "D9 key not rotated");
         assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.HYBRID), "D9 mode changed by rotation");
@@ -283,7 +284,7 @@ contract Delegate7702Test is Test {
 
     function test_D9_rotateKeyPQOnly() public {
         _toPQOnly();
-        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory proof = _pq(1, acct.proofDigest(true, IPQVerifier(address(v)), otherPqKey));
         _handle(_rotateOp(IPQVerifier(address(v)), otherPqKey, proof, 2));
         assertEq(acct.pqKey(), otherPqKey, "D9 PQ_ONLY rotation failed");
         assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.PQ_ONLY), "D9 mode changed by rotation");
@@ -291,14 +292,14 @@ contract Delegate7702Test is Test {
 
     function test_D9_rotateNeedsEntryPointAndNewProof() public {
         _bind();
-        bytes memory good = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory good = _pq(1, acct.proofDigest(true, IPQVerifier(address(v)), otherPqKey));
         // the EOA key alone (direct call) cannot rotate
         vm.prank(eoa);
         vm.expectRevert(PQDelegate7702.NotEntryPoint.selector);
         acct.rotateKey(IPQVerifier(address(v)), otherPqKey, good);
         // a valid UserOp whose proof is NOT by the new key: the inner call must revert with BadProof (asserted via the
         // EntryPoint's revert-reason event, so an out-of-gas revert cannot make this pass)
-        bytes memory badProof = _pq(0, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory badProof = _pq(0, acct.proofDigest(true, IPQVerifier(address(v)), otherPqKey));
         PackedUserOperation memory op1 = _rotateOp(IPQVerifier(address(v)), otherPqKey, badProof, 0);
         vm.expectEmit(true, true, false, true, address(ep));
         emit IEntryPoint.UserOperationRevertReason(ep.getUserOpHash(op1), eoa, op1.nonce, abi.encodeWithSelector(PQDelegate7702.BadProof.selector));
@@ -313,7 +314,7 @@ contract Delegate7702Test is Test {
     }
 
     function test_D9_rotateNotInUnset() public {
-        bytes memory good = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        bytes memory good = _pq(1, acct.proofDigest(true, IPQVerifier(address(v)), otherPqKey));
         vm.prank(address(ep));
         vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.WrongMode.selector, PQDelegate7702.Mode.UNSET));
         acct.rotateKey(IPQVerifier(address(v)), otherPqKey, good);
@@ -402,6 +403,67 @@ contract Delegate7702Test is Test {
     function test_D12_validationAccessesPQOnly() public {
         _toPQOnly();
         _checkValidationAccesses(2);
+    }
+
+    // ---- D13 (blind review 2, M-1): only allow-listed verifier codehashes can be bound or rotated in ----
+    function test_D13_onlyAllowListedVerifiers() public {
+        AcceptAllVerifier aa = new AcceptAllVerifier(); // accepts ANY proof, so only the allow-list can stop it
+        vm.prank(eoa);
+        vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.VerifierNotAllowed.selector, address(aa).codehash));
+        acct.setPQKey(IPQVerifier(address(aa)), pqKey, hex"00");
+        ZKNOX_falcon realButNotListed = new ZKNOX_falcon();
+        vm.prank(eoa);
+        vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.VerifierNotAllowed.selector, address(realButNotListed).codehash));
+        acct.setPQKey(IPQVerifier(address(realButNotListed)), pqKey, hex"00");
+        // rotation into a non-listed verifier fails with the same reason
+        _bind();
+        PackedUserOperation memory op = _rotateOp(IPQVerifier(address(aa)), otherPqKey, hex"00", 0);
+        vm.expectEmit(true, true, false, true, address(ep));
+        emit IEntryPoint.UserOperationRevertReason(
+            ep.getUserOpHash(op), eoa, op.nonce, abi.encodeWithSelector(PQDelegate7702.VerifierNotAllowed.selector, address(aa).codehash)
+        );
+        _handle(op);
+        assertEq(address(acct.pqVerifier()), address(v), "D13 rotated into a non-listed verifier");
+        assertFalse(acct.isAllowedVerifierCodeHash(bytes32(0)) || acct.isAllowedVerifierCodeHash(keccak256("")), "D13 empty hashes allowed");
+    }
+
+    // ---- D14 (blind review 2, L-1): an EIP-7702-delegated EOA is never a verifier ----
+    function test_D14_delegatedEoaIsNotAVerifier() public {
+        uint256 sk3 = uint256(keccak256("PQ-BENCH/v1/delegate/verifier-eoa"));
+        address vEoa = vm.addr(sk3);
+        vm.signAndAttachDelegation(address(v), sk3); // the EOA now "runs" the allow-listed verifier
+        assertEq(vEoa.code.length, 23, "D14 setup: no delegation designator");
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.DelegatedVerifier.selector);
+        acct.setPQKey(IPQVerifier(vEoa), pqKey, hex"00");
+    }
+
+    // ---- D15 (blind review 2, I-1): proofs carry an epoch and a bind/rotate tag, so old proofs cannot be replayed ----
+    function test_D15_oldProofsCannotBeReplayed() public {
+        _bind(); // epoch 0 -> 1
+        assertEq(acct.epoch(), 1, "D15 epoch after bind");
+        // a perfectly valid rotate-back proof for key 0, captured at epoch 1
+        bytes memory oldBackProof = _pq(0, acct.proofDigest(true, IPQVerifier(address(v)), pqKey));
+        // a bind-tag proof for key 1 at epoch 1 (wrong operation)
+        bytes memory bindTagProof = _pq(1, acct.proofDigest(false, IPQVerifier(address(v)), otherPqKey));
+        PackedUserOperation memory opTag = _rotateOp(IPQVerifier(address(v)), otherPqKey, bindTagProof, 0);
+        vm.expectEmit(true, true, false, true, address(ep));
+        emit IEntryPoint.UserOperationRevertReason(ep.getUserOpHash(opTag), eoa, opTag.nonce, abi.encodeWithSelector(PQDelegate7702.BadProof.selector));
+        _handle(opTag);
+        assertEq(acct.pqKey(), pqKey, "D15 bind-tag proof accepted for a rotation");
+        // rotate 0 -> 1 properly (epoch 1 -> 2)
+        _handle(_rotateOp(IPQVerifier(address(v)), otherPqKey, _pq(1, acct.proofDigest(true, IPQVerifier(address(v)), otherPqKey)), 0));
+        assertEq(acct.pqKey(), otherPqKey, "D15 setup rotation failed");
+        assertEq(acct.epoch(), 2, "D15 epoch after rotate");
+        // replay the epoch-1 proof to rotate back to key 0: must fail
+        PackedUserOperation memory opOld = _rotateOp(IPQVerifier(address(v)), pqKey, oldBackProof, 3);
+        vm.expectEmit(true, true, false, true, address(ep));
+        emit IEntryPoint.UserOperationRevertReason(ep.getUserOpHash(opOld), eoa, opOld.nonce, abi.encodeWithSelector(PQDelegate7702.BadProof.selector));
+        _handle(opOld);
+        assertEq(acct.pqKey(), otherPqKey, "D15 stale-epoch proof replayed");
+        // a fresh proof at epoch 2 works (key 0 has to consent again)
+        _handle(_rotateOp(IPQVerifier(address(v)), pqKey, _pq(0, acct.proofDigest(true, IPQVerifier(address(v)), pqKey)), 3));
+        assertEq(acct.pqKey(), pqKey, "D15 fresh proof rejected");
     }
 
     // ---- gas ----
