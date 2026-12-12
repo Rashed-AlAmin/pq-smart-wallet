@@ -17,10 +17,16 @@ import {IPQVerifier, PQVerifierResult} from "../bench/src/IPQVerifier.sol";
 ///   PQ_ONLY  -> reached by a HYBRID UserOp that calls enablePQOnly(). After that UserOps need ONLY the PQ signature,
 ///               and nothing in this contract accepts the ECDSA key alone. There is no way back.
 ///
-/// KNOWN LIMIT (asserted by gate case D7, stated in README): the EOA's secp256k1 key still controls the address at
-/// protocol level. It can send a plain transaction or sign a new EIP-7702 delegation, and both bypass this contract.
+/// KNOWN LIMIT (asserted by gate cases D7 and D10, stated in README): the EOA's secp256k1 key still controls the
+/// address at protocol level. Even in PQ_ONLY it can (a) send a plain transaction, (b) sign a new EIP-7702 delegation
+/// that replaces this contract, and (c) sign OFF-CHAIN approvals that third-party contracts check with plain ecrecover.
+/// EIP-2612 permits are the main case: anyone can submit one from their own address and then transferFrom the tokens.
 /// A quantum attacker who recovers that key wins. Closing this needs a protocol change (EIP-7932 / EIP-8141 /
 /// key deactivation). This contract shows the opt-in path and its gas cost, not full quantum safety.
+///
+/// Verifier pinning (blind review M-1): the verifier is the user's choice (no allow-list), but its EXTCODEHASH is
+/// recorded at binding and checked on every UserOp, so a proxied or changed verifier makes validation FAIL, not pass.
+/// rotateKey (EntryPoint only, so authorised by the CURRENT factors) moves to a new verifier and key with a fresh proof.
 contract PQDelegate7702 is IAccount {
     enum Mode {
         UNSET,
@@ -33,6 +39,7 @@ contract PQDelegate7702 is IAccount {
         Mode mode;
         IPQVerifier verifier;
         bytes pqKey;
+        bytes32 verifierCodeHash; // appended (never reorder: storage survives re-delegation)
     }
 
     // keccak256(abi.encode(uint256(keccak256("pqwallet.delegate.v1")) - 1)) & ~bytes32(uint256(0xff))
@@ -41,13 +48,14 @@ contract PQDelegate7702 is IAccount {
 
     IEntryPoint public immutable entryPoint;
 
-    event PQKeySet(address indexed verifier, bytes32 keyHash);
+    event PQKeySet(address indexed verifier, bytes32 keyHash, bytes32 verifierCodeHash);
     event PQOnlyEnabled();
 
     error NotSelf();
     error NotEntryPoint();
     error WrongMode(Mode current);
     error BadProof();
+    error NoVerifierCode();
 
     constructor(IEntryPoint ep) {
         entryPoint = ep;
@@ -73,6 +81,10 @@ contract PQDelegate7702 is IAccount {
         return _l().pqKey;
     }
 
+    function verifierCodeHash() external view returns (bytes32) {
+        return _l().verifierCodeHash;
+    }
+
     /// The message the PQ key signs to prove possession when it is bound to this account. Binding the chain, the
     /// account, the verifier and the key hash stops a proof from being replayed onto another account, chain or key.
     function bindDigest(IPQVerifier verifier, bytes calldata key) public view returns (bytes32) {
@@ -85,11 +97,28 @@ contract PQDelegate7702 is IAccount {
         if (msg.sender != address(this)) revert NotSelf();
         Layout storage l = _l();
         if (l.mode != Mode.UNSET) revert WrongMode(l.mode);
+        _bindKey(l, verifier, key, proofSig);
+        l.mode = Mode.HYBRID;
+    }
+
+    /// Replace the verifier and key. Reachable only as a UserOp's callData, so it is authorised by the CURRENT factors
+    /// (ECDSA + current PQ key in HYBRID, current PQ key in PQ_ONLY), plus a proof of possession by the NEW key.
+    /// The mode does not change.
+    function rotateKey(IPQVerifier newVerifier, bytes calldata newKey, bytes calldata newProofSig) external {
+        if (msg.sender != address(entryPoint)) revert NotEntryPoint();
+        Layout storage l = _l();
+        if (l.mode == Mode.UNSET) revert WrongMode(l.mode);
+        _bindKey(l, newVerifier, newKey, newProofSig);
+    }
+
+    function _bindKey(Layout storage l, IPQVerifier verifier, bytes calldata key, bytes calldata proofSig) private {
+        bytes32 ch = address(verifier).codehash;
+        if (address(verifier).code.length == 0) revert NoVerifierCode();
         if (!_pqValid(verifier, key, bindDigest(verifier, key), proofSig)) revert BadProof();
         l.verifier = verifier;
         l.pqKey = key;
-        l.mode = Mode.HYBRID;
-        emit PQKeySet(address(verifier), keccak256(key));
+        l.verifierCodeHash = ch;
+        emit PQKeySet(address(verifier), keccak256(key), ch);
     }
 
     // ------------------------------------------------------------------ ERC-4337
@@ -113,6 +142,8 @@ contract PQDelegate7702 is IAccount {
         Layout storage l = _l();
         Mode m = l.mode;
         if (m == Mode.UNSET) return SIG_VALIDATION_FAILED;
+        // M-1: the verifier's code must be exactly what was bound (EXTCODEHASH is allowed in ERC-7562 validation)
+        if (address(l.verifier).codehash != l.verifierCodeHash) return SIG_VALIDATION_FAILED;
         (bool decoded, bytes memory ecdsaSig, bytes memory pqSig) = _split(sig);
         if (!decoded) return SIG_VALIDATION_FAILED;
         if (m == Mode.HYBRID) {
@@ -163,6 +194,30 @@ contract PQDelegate7702 is IAccount {
         if (l.mode != Mode.HYBRID) revert WrongMode(l.mode);
         l.mode = Mode.PQ_ONLY;
         emit PQOnlyEnabled();
+    }
+
+    // ------------------------------------------------------------------ token receiver hooks (blind review L-2)
+    // Once delegated, the address has code, so safeTransferFrom of ERC-721/1155 would revert without these.
+    function onERC721Received(address, address, uint256, bytes calldata) external pure returns (bytes4) {
+        return this.onERC721Received.selector;
+    }
+
+    function onERC1155Received(address, address, uint256, uint256, bytes calldata) external pure returns (bytes4) {
+        return this.onERC1155Received.selector;
+    }
+
+    function onERC1155BatchReceived(address, address, uint256[] calldata, uint256[] calldata, bytes calldata)
+        external
+        pure
+        returns (bytes4)
+    {
+        return this.onERC1155BatchReceived.selector;
+    }
+
+    function supportsInterface(bytes4 id) external pure returns (bool) {
+        return id == 0x01ffc9a7 // ERC-165
+            || id == 0x150b7a02 // ERC-721 receiver
+            || id == 0x4e2312e0; // ERC-1155 receiver
     }
 
     receive() external payable {}

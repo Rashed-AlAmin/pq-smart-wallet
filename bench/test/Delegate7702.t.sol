@@ -8,6 +8,7 @@ import {ZKNOX_ethfalcon} from "ETHFALCON/ZKNOX_ethfalcon.sol";
 import {EntryPoint} from "account-abstraction/core/EntryPoint.sol";
 import {IEntryPoint} from "account-abstraction/interfaces/IEntryPoint.sol";
 import {PackedUserOperation} from "account-abstraction/interfaces/PackedUserOperation.sol";
+import {PermitToken, NFT721, Multi1155, AcceptAllVerifier} from "./mocks/Tokens.sol";
 
 contract Dummy {
     function hello() external pure returns (uint256) {
@@ -73,7 +74,8 @@ contract Delegate7702Test is Test {
         op.sender = eoa;
         op.nonce = ep.getNonce(eoa, 0);
         op.callData = callData;
-        op.accountGasLimits = bytes32((uint256(5_000_000) << 128) | uint256(200_000));
+        // callGasLimit 3M: rotateKey verifies a PQ proof (~1.4M) inside the execution phase
+        op.accountGasLimits = bytes32((uint256(5_000_000) << 128) | uint256(3_000_000));
         op.preVerificationGas = 100_000;
         op.gasFees = bytes32((uint256(1 gwei) << 128) | uint256(1 gwei));
     }
@@ -248,6 +250,109 @@ contract Delegate7702Test is Test {
         Dummy d = new Dummy();
         vm.signAndAttachDelegation(address(d), EOA_SK);
         assertEq(Dummy(eoa).hello(), 42, "D7b re-delegation by the EOA key failed");
+    }
+
+    // ---- D8 (blind review M-1): the verifier's code is pinned at binding ----
+    function test_D8_changedVerifierCodeIsRejected() public {
+        _bind();
+        assertEq(acct.verifierCodeHash(), address(v).codehash, "D8 codehash not recorded");
+        // the verifier address now runs accept-everything code (an upgraded proxy, or an etched address)
+        vm.etch(address(v), address(new AcceptAllVerifier()).code);
+        PackedUserOperation memory op = _op(_pay());
+        bytes32 h = ep.getUserOpHash(op);
+        op.signature = abi.encode(_ecdsa(h), hex"00"); // garbage PQ part that accept-all code would pass
+        assertEq(_vd(op), 1, "D8 op validated after the verifier code changed");
+    }
+
+    // ---- D9 (blind review M-1): rotation, authorised by the current factors plus a proof by the new key ----
+    function _rotateOp(IPQVerifier nv, bytes memory nk, bytes memory proof, uint8 kind) internal returns (PackedUserOperation memory) {
+        return _sign(_op(abi.encodeCall(PQDelegate7702.rotateKey, (nv, nk, proof))), kind);
+    }
+
+    function test_D9_rotateKeyHybrid() public {
+        _bind();
+        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        _handle(_rotateOp(IPQVerifier(address(v)), otherPqKey, proof, 0));
+        assertEq(acct.pqKey(), otherPqKey, "D9 key not rotated");
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.HYBRID), "D9 mode changed by rotation");
+        // the old PQ key no longer validates; the new one does (kind 3 = signed by key 1)
+        assertEq(_vd(_sign(_op(_pay()), 0)), 1, "D9 old key still valid after rotation");
+        assertEq(_vd(_sign(_op(_pay()), 3)), 0, "D9 new key not valid after rotation");
+    }
+
+    function test_D9_rotateKeyPQOnly() public {
+        _toPQOnly();
+        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        _handle(_rotateOp(IPQVerifier(address(v)), otherPqKey, proof, 2));
+        assertEq(acct.pqKey(), otherPqKey, "D9 PQ_ONLY rotation failed");
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.PQ_ONLY), "D9 mode changed by rotation");
+    }
+
+    function test_D9_rotateNeedsEntryPointAndNewProof() public {
+        _bind();
+        bytes memory good = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        // the EOA key alone (direct call) cannot rotate
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.NotEntryPoint.selector);
+        acct.rotateKey(IPQVerifier(address(v)), otherPqKey, good);
+        // a valid UserOp whose proof is NOT by the new key: the inner call must revert with BadProof (asserted via the
+        // EntryPoint's revert-reason event, so an out-of-gas revert cannot make this pass)
+        bytes memory badProof = _pq(0, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        PackedUserOperation memory op1 = _rotateOp(IPQVerifier(address(v)), otherPqKey, badProof, 0);
+        vm.expectEmit(true, true, false, true, address(ep));
+        emit IEntryPoint.UserOperationRevertReason(ep.getUserOpHash(op1), eoa, op1.nonce, abi.encodeWithSelector(PQDelegate7702.BadProof.selector));
+        _handle(op1);
+        assertEq(acct.pqKey(), pqKey, "D9 rotated with a proof by the wrong key");
+        // rotating to an address without code fails with NoVerifierCode
+        PackedUserOperation memory op2 = _rotateOp(IPQVerifier(address(0xdead)), otherPqKey, good, 0);
+        vm.expectEmit(true, true, false, true, address(ep));
+        emit IEntryPoint.UserOperationRevertReason(ep.getUserOpHash(op2), eoa, op2.nonce, abi.encodeWithSelector(PQDelegate7702.NoVerifierCode.selector));
+        _handle(op2);
+        assertEq(address(acct.pqVerifier()), address(v), "D9 rotated to a code-less verifier");
+    }
+
+    function test_D9_rotateNotInUnset() public {
+        bytes memory good = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        vm.prank(address(ep));
+        vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.WrongMode.selector, PQDelegate7702.Mode.UNSET));
+        acct.rotateKey(IPQVerifier(address(v)), otherPqKey, good);
+    }
+
+    // ---- D10 (blind review L-1): documented limit. ecrecover-based permits still accept the EOA key in PQ_ONLY ----
+    function test_D10_permitSignedByEcdsaKeyStillWorks() public {
+        _toPQOnly();
+        PermitToken t = new PermitToken();
+        t.mint(eoa, 100 ether);
+        address attacker = address(0xA77AC);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 structHash = keccak256(
+            abi.encode(
+                keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)"),
+                eoa, attacker, 100 ether, t.nonces(eoa), deadline
+            )
+        );
+        (uint8 pv, bytes32 r, bytes32 s) = vm.sign(EOA_SK, keccak256(abi.encodePacked("\x19\x01", t.DOMAIN_SEPARATOR(), structHash)));
+        vm.startPrank(attacker);
+        t.permit(eoa, attacker, 100 ether, deadline, pv, r, s);
+        t.transferFrom(eoa, attacker, 100 ether);
+        vm.stopPrank();
+        assertEq(t.balanceOf(attacker), 100 ether, "D10 permit bypass no longer works: update README limit text");
+    }
+
+    // ---- D11 (blind review L-2): the delegated EOA can still receive ERC-721 / ERC-1155 ----
+    function test_D11_receivesNFTs() public {
+        NFT721 n = new NFT721();
+        n.safeMint(eoa, 1);
+        assertEq(n.ownerOf(1), eoa, "D11 ERC-721 safeMint failed");
+        Multi1155 m = new Multi1155();
+        m.mint(eoa, 7, 5);
+        uint256[] memory ids = new uint256[](2);
+        uint256[] memory amts = new uint256[](2);
+        ids[0] = 8; ids[1] = 9; amts[0] = 1; amts[1] = 2;
+        m.mintBatch(eoa, ids, amts);
+        assertEq(m.balanceOf(eoa, 7) + m.balanceOf(eoa, 9), 7, "D11 ERC-1155 receive failed");
+        assertTrue(acct.supportsInterface(0x150b7a02) && acct.supportsInterface(0x4e2312e0) && acct.supportsInterface(0x01ffc9a7), "D11 ERC-165");
+        assertFalse(acct.supportsInterface(0xffffffff), "D11 ERC-165 must reject 0xffffffff");
     }
 
     // ---- gas ----
