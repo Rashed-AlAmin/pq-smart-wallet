@@ -8,15 +8,15 @@ What does it cost **on Ethereum today, with no new precompiles**, for a smart ac
 
 ## 2. Schemes under test
 
-| ID | Scheme | Source (pinned) | Licence |
-|---|---|---|---|
-| `ecdsa-k1` | secp256k1 ECDSA via `ecrecover` | EVM precompile 0x01 (baseline) | n/a |
-| `p256` | secp256r1 via RIP-7212 / EIP-7951 precompile 0x100 | precompile (Sepolia support to verify before run) | n/a |
-| `falcon-512` | Falcon-512, NIST (SHAKE256) | ZKNoxHQ/ETHFALCON | MIT |
-| `ethfalcon` | Falcon-512, Keccak-based (EVM-friendly) | ZKNoxHQ/ETHFALCON | MIT |
-| `mldsa-44` | ML-DSA-44 (FIPS 204) | ZKNoxHQ/ETHDILITHIUM | MIT |
-| `ethdilithium` | ML-DSA, Keccak-based variant | ZKNoxHQ/ETHDILITHIUM | MIT |
-| `shrincs` | hash-based (SPHINCS-family) | ZKNoxHQ/ethshrincs | MIT (repo metadata, re-check LICENSE file at pin) |
+| ID | Scheme | Source (pinned) | Licence | v1 status |
+|---|---|---|---|---|
+| `ecdsa-k1` | secp256k1 ECDSA via `ecrecover` | EVM precompile 0x01 (baseline) | n/a | measured |
+| `p256` | secp256r1 via RIP-7212 / EIP-7951 precompile 0x100 | precompile | n/a | **not measured in v1** |
+| `falcon-512` | Falcon-512, NIST (SHAKE256) | ZKNoxHQ/ETHFALCON | MIT | measured |
+| `ethfalcon` | Falcon-512, Keccak-based (EVM-friendly) | ZKNoxHQ/ETHFALCON | MIT | measured |
+| `mldsa-44` | ML-DSA-44 (FIPS 204) | ZKNoxHQ/ETHDILITHIUM | MIT | measured |
+| `ethdilithium` | ML-DSA, Keccak-based variant | ZKNoxHQ/ETHDILITHIUM | MIT | measured |
+| `shrincs` | hash-based (SPHINCS-family) | ZKNoxHQ/ethshrincs | MIT (repo metadata) | **not measured in v1** |
 
 **WOTS+: future work.** On 2026-12-13 no permissively licensed Solidity WOTS+ verifier was found. QVault and quip `hashsigs-solidity` are both AGPL-3.0. We do not write our own (decision by the manager). `shrincs` is the hash-based row instead.
 
@@ -28,7 +28,7 @@ Pinned commits, as seen 2026-12-13 by `git ls-remote` (the lockfile `bench/pins.
 | ZKNoxHQ/ETHFALCON | exp/pq-verifier-gas | `e531f679ac7da5c91001e76048b56896925d3cbf` |
 | ZKNoxHQ/ETHDILITHIUM | HEAD (main) | `06f38c10ba9df2146a9196a1bb7195de3990a2f3` |
 | ZKNoxHQ/ETHDILITHIUM | perf/dot-kernels | `ec2f7e61c1f130da920994ff344a7d5c14a79469` |
-| ZKNoxHQ/ethshrincs | HEAD | `f54588265114e5918b48938ddc286a9395ed5284` |
+| ZKNoxHQ/ethshrincs | HEAD (not used in v1) | `f54588265114e5918b48938ddc286a9395ed5284` |
 | ethereum/kohaku | HEAD (reference only, not imported) | `80ab3b587178514f931dc367f341c73da928410b` |
 
 **Main vs experimental branches.** The headline table uses **main** (what upstream calls its release line). Experimental branches go in a separate, labelled table, because their reported numbers are 3–8× lower and mixing the two is exactly the unfairness this project exists to fix.
