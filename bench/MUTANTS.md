@@ -55,4 +55,16 @@ After the blind-review fixes (M-1, L-2, L-3), with the full ledger re-run on the
 
 **Vacuous-pass caught while adding D9:** the first negative rotation tests ("bad proof leaves the key unchanged") passed because the UserOp ran out of gas (callGasLimit 200k < a 1.4M PQ proof check), not because of the check under test. They now assert the exact revert reason via the EntryPoint's `UserOperationRevertReason` event, and callGasLimit is 3M.
 
-Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. Blind review 1 (bench/BLIND_REVIEW_1.md) found M-1, L-1, L-2 and L-3, all handled above. A second blind review is pending.
+After blind review 2 (allow-list, delegated-EOA reject, epoch and tags), with the full ledger re-run on the final contract (`python3 bench/mutate_delegate.py`):
+
+| Mutant | Breakage | Caught by |
+|---|---|---|
+| DM17 | no allow-list check in `_bindKey` | D13 |
+| DM18 | delegated EOA accepted as a verifier | D14, **but only through the error selector**: the allow-list still refuses it (`VerifierNotAllowed`), so this check is defence in depth |
+| DM19 | epoch missing from the proof digest | D15 |
+| DM20 | epoch never incremented | D15 |
+| DM21 | rotation uses the bind tag | D15 (bind-tag proof case) |
+
+**20/20 delegate mutants caught.** The final run includes DM1–DM16 re-pointed at the current code (DM2 and DM6 now target `proofDigest`).
+
+Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. Blind reviews 1 and 2 (bench/BLIND_REVIEW_{1,2}.md) were independent. Another blind review is planned before go-public.

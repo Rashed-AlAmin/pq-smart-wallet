@@ -55,6 +55,9 @@ Every case calls the scheme through its adapter, `verify(bytes pk, bytes32 diges
 | D10 | DOCUMENT | in PQ_ONLY, an EIP-2612 permit signed with the EOA key is submitted by an attacker and followed by `transferFrom` | **succeeds**: a known limit (blind review L-1), asserted so the README stays true |
 | D11 | MUST | ERC-721 `safeMint`, ERC-1155 single and batch mint to the delegated EOA; ERC-165 ids | succeed / correct ids (blind review L-2) |
 | D12 | MUST | PARTIAL ERC-7562 check of `validateUserOp` (state-diff recording): only the account's own storage is read, with no writes, no CREATE/SELFDESTRUCT/BALANCE, and code access only to addresses with code; positive controls that recording saw the expected reads | as stated (blind review L-3) |
+| D13 | MUST | binding or rotating into a verifier whose codehash is not on the deploy-time allow-list (an accept-everything verifier, or a real ZKNox verifier that isn't listed) | reverts with `VerifierNotAllowed(codehash)` (blind review 2, M-1) |
+| D14 | MUST | an EIP-7702-delegated EOA (code `0xef0100‖target`, even pointing at an allow-listed verifier) as the verifier | reverts with `DelegatedVerifier` (blind review 2, L-1) |
+| D15 | MUST | replaying an earlier-epoch rotate proof, and using a bind-tag proof for a rotation | `BadProof` (asserted via the revert-reason event); a fresh proof at the current epoch works (blind review 2, I-1) |
 
 ## Reporting
 
