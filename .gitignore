@@ -9,3 +9,4 @@ node_modules/
 BRIEF.md
 .venv/
 bench/vectors/.cache/
+bench/report/raw/kat.*

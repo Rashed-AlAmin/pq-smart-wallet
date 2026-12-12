@@ -1,0 +1,19 @@
+{
+  "calldata_sig_eip2028": 38408,
+  "calldata_sig_eip7623_floor": 96020,
+  "n_samples": 10,
+  "noop_overhead_cold": 4165,
+  "noop_overhead_warm": 1381,
+  "pk_bytes_in_account": 20,
+  "pk_material_bytes": 22400,
+  "scheme": "mldsa-44",
+  "setup_gas_per_key": 4848082,
+  "sig_bytes": 2420,
+  "validate_userop_cold_max": 8518268,
+  "validate_userop_cold_median": 8342049,
+  "validate_userop_cold_min": 8283238,
+  "verify_exec_cold_max": 8327873,
+  "verify_exec_cold_median": 8252688,
+  "verify_exec_cold_min": 8208966,
+  "verify_exec_warm_median": 8250188
+}

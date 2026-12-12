@@ -10,3 +10,6 @@
 [submodule "lib/ETHFALCON"]
 	path = lib/ETHFALCON
 	url = https://github.com/ZKNoxHQ/ETHFALCON
+[submodule "lib/ETHDILITHIUM"]
+	path = lib/ETHDILITHIUM
+	url = https://github.com/ZKNoxHQ/ETHDILITHIUM

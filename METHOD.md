@@ -1,6 +1,6 @@
 # METHOD: how PQ-Bench measures
 
-Status: phase 1 running. ecdsa-k1, ethfalcon and falcon-512 are measured (bench/RESULTS.md). See "Changes from the design" at the end. Every number this project publishes must come from a run of this harness at a pinned commit. Numbers quoted from other projects stay in SURVEY.md and are labelled "as reported".
+Status: phase 1 running. ecdsa-k1, ethfalcon, falcon-512, ethdilithium and mldsa-44 are measured (bench/RESULTS.md). See "Changes from the design" at the end. Every number this project publishes must come from a run of this harness at a pinned commit. Numbers quoted from other projects stay in SURVEY.md and are labelled "as reported".
 
 ## 1. Question
 
@@ -104,4 +104,7 @@ The verifiers are by ZKNox (MIT). The hybrid 4337 PQ account design is EF Kohaku
 5. **PQ signing** goes through `bench/vectors/falcon_signer.py`, a wrapper around the pinned upstream Python reference with no crypto of its own. It runs as `.venv/bin/python -I`, with a venv in the project dir (pycryptodome 3.23.0, numpy 2.3.5, polyntt @ ZKNoxHQ/NTT `3ac5f5d`). Keys come from public seeds (test keys) and signing is deterministic. `ffi = true` only in `[profile.bench]`.
 6. **Key setup is reported separately.** ETHFALCON keys live in an SSTORE2 pointer (`setKey`, ~295k gas once). The account stores 20 bytes, and each verify reads the 1,089-byte pointer code, which is included in the verify gas.
 
-Run everything: `bench/kat.sh ethfalcon && bench/kat.sh falcon-512 && FOUNDRY_PROFILE=bench forge test -j 1 --no-match-path 'bench/test/mutants/*'`
+Run everything: `for s in ethfalcon falcon-512 mldsa-44 ethdilithium; do bench/kat.sh $s; done && FOUNDRY_PROFILE=bench forge test -j 1 --no-match-path 'bench/test/mutants/*'`
+7. **`[profile.bench] gas_limit = 2^56-1`.** This is the test-transaction limit only, because G2 runs 160 ML-DSA verifications (about 1.3B gas) in one test. It changes no measured number. Note that under Osaka (EIP-7825) a real transaction is capped at 16,777,216 gas. Every `validateUserOp` measured here is below that, the largest being ML-DSA-44 at 8.5M.
+8. **ML-DSA signer**: `bench/vectors/mldsa_signer.py` wraps the pinned `dilithium_py`. It needs `eth-abi==5.2.0` for the expanded-key encoding, which repeats upstream's `prepare_pk_for_deployment.py` because that file runs argv code at import.
+9. **KAT strength differs by scheme and is stated in each `-kat.json` "what" field.** Falcon has 100 vectors per variant. ML-DSA-44 has 1 upstream vector plus 24 noble cross-implementation vectors (valid and must-reject). ETHDilithium has 1 upstream-generated vector only.

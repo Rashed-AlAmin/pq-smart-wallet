@@ -21,7 +21,7 @@ Every case calls the scheme through its adapter, `verify(bytes pk, bytes32 diges
 | G4 wrong key | MUST | (pk_j, D0, sig_i(D0)), j ≠ i | `false` / revert |
 | G5 KAT | MUST | all upstream KAT vectors that apply to the on-chain variant | matches the KAT's expected result for each |
 | G6 truncated sig | MUST | sig_i(D0) with the last byte removed; empty sig | `false` / revert (never `true`) |
-| G7 malformed pk | MUST | pk_i with the wrong length; pk of all zeros | `false` / revert |
+| G7 malformed pk | MUST | pk_i truncated by 1 byte; pk_i with `0x00` / `0xff` appended (deterministic non-canonical encodings); pk of all zeros | `false` / revert |
 | G8 zero digest | SHOULD | (pk_i, 0x00…00, sig over D0) | `false` / revert |
 | G9 malleability | SHOULD | for schemes with a known alternate encoding (ECDSA high-s; Falcon compressed vs padded), the alternate form | documented result; ECDSA high-s must be rejected by our account wrapper |
 | G10 determinism | MUST | G1 run twice in the same block and in different blocks | same result, same gas ±0 for warm calls |

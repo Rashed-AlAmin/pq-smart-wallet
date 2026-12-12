@@ -1,0 +1,19 @@
+{
+  "calldata_sig_eip2028": 38516,
+  "calldata_sig_eip7623_floor": 96290,
+  "n_samples": 10,
+  "noop_overhead_cold": 4165,
+  "noop_overhead_warm": 1381,
+  "pk_bytes_in_account": 20,
+  "pk_material_bytes": 22400,
+  "scheme": "ethdilithium",
+  "setup_gas_per_key": 4847770,
+  "sig_bytes": 2420,
+  "validate_userop_cold_max": 4917068,
+  "validate_userop_cold_median": 4914265,
+  "validate_userop_cold_min": 4907527,
+  "verify_exec_cold_max": 4843413,
+  "verify_exec_cold_median": 4837479,
+  "verify_exec_cold_min": 4833755,
+  "verify_exec_warm_median": 4834979
+}

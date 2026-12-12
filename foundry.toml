@@ -18,10 +18,13 @@ remappings = [
   "ETHFALCON/=lib/ETHFALCON/src/",
   "InterfaceVerifier/=lib/ETHFALCON/lib/InterfaceVerifier/src/",
   "sstore2/=lib/ETHFALCON/lib/sstore2/contracts/",
+  "ETHDILITHIUM/=lib/ETHDILITHIUM/src/",
 ]
 ffi = false
 
 # PQ schemes sign through the pinned upstream Python reference via vm.ffi.
 # ffi is enabled ONLY here: FOUNDRY_PROFILE=bench forge test
 [profile.bench]
+# test-transaction gas limit only (G2 runs 160 PQ verifications in one test); does not change any measured number
+gas_limit = 72057594037927935
 ffi = true

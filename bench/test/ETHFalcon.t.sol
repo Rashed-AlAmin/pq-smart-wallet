@@ -29,15 +29,7 @@ contract ETHFalconBench is SchemeBench {
     }
 
     function _ffi(string memory cmd, uint256 i, bytes32 digest, bool withDigest) internal returns (bytes memory) {
-        string[] memory a = new string[](withDigest ? 7 : 6);
-        a[0] = ".venv/bin/python";
-        a[1] = "-I";
-        a[2] = "bench/vectors/falcon_signer.py";
-        a[3] = cmd;
-        a[4] = _version();
-        a[5] = vm.toString(i);
-        if (withDigest) a[6] = vm.toString(digest);
-        return vm.ffi(a);
+        return _signer("bench/vectors/falcon_signer.py", _version(), cmd, i, digest, withDigest);
     }
 
     function _loadFixtures() internal virtual override {
@@ -68,19 +60,7 @@ contract ETHFalconBench is SchemeBench {
     /// G5: upstream's own KAT test, run unmodified by bench/kat.sh under our compiler pins.
     /// Its result file must exist and say pass for THIS submodule commit, otherwise G5 fails (not skipped).
     function _runKAT() internal override returns (bool) {
-        string memory path = string.concat("./bench/report/raw/", scheme(), "-kat.json");
-        assertTrue(vm.exists(path), "G5 KAT result missing: run bench/kat.sh first");
-        string memory j = vm.readFile(path);
-        assertEq(vm.parseJsonString(j, ".result"), "pass", "G5 upstream KAT did not pass");
-        assertGe(vm.parseJsonUint(j, ".vectors_passed"), 100, "G5 fewer than 100 KAT vectors");
-        string[] memory cmd = new string[](3);
-        cmd[0] = "bash";
-        cmd[1] = "-c";
-        cmd[2] = "printf 'commit:%s' \"$(git -C lib/ETHFALCON rev-parse HEAD)\"";
-        string memory head = string(vm.ffi(cmd));
-        assertEq(
-            string.concat("commit:", vm.parseJsonString(j, ".upstream_commit")), head, "G5 KAT result is for another commit"
-        );
+        _assertKat("lib/ETHFALCON", 1, 100);
         return true;
     }
 

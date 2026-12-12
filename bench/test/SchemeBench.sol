@@ -71,6 +71,41 @@ abstract contract SchemeBench is Test {
         for (uint256 i; i < len; i++) c[i] = b[i];
     }
 
+    // ---- ffi signer + KAT helpers (used by PQ schemes; ffi only works in FOUNDRY_PROFILE=bench) ----
+    function _signer(string memory script, string memory version, string memory cmd, uint256 i, bytes32 digest, bool withDigest)
+        internal
+        returns (bytes memory)
+    {
+        string[] memory a = new string[](withDigest ? 7 : 6);
+        a[0] = ".venv/bin/python";
+        a[1] = "-I";
+        a[2] = script;
+        a[3] = cmd;
+        a[4] = version;
+        a[5] = vm.toString(i);
+        if (withDigest) a[6] = vm.toString(digest);
+        return vm.ffi(a);
+    }
+
+    /// G5 helper: bench/kat.sh must have run upstream's KAT tests for THIS submodule commit, and they must have passed.
+    function _assertKat(string memory submodule, uint256 minTests, uint256 minVectors) internal {
+        string memory path = string.concat("./bench/report/raw/", scheme(), "-kat.json");
+        assertTrue(vm.exists(path), "G5 KAT result missing: run bench/kat.sh first");
+        string memory j = vm.readFile(path);
+        assertEq(vm.parseJsonString(j, ".result"), "pass", "G5 upstream KAT did not pass");
+        assertGe(vm.parseJsonUint(j, ".tests_passed"), minTests, "G5 too few upstream KAT tests");
+        assertGe(vm.parseJsonUint(j, ".vectors_passed"), minVectors, "G5 too few KAT vectors");
+        string[] memory cmd = new string[](3);
+        cmd[0] = "bash";
+        cmd[1] = "-c";
+        cmd[2] = string.concat("printf 'commit:%s' \"$(git -C ", submodule, " rev-parse HEAD)\"");
+        assertEq(
+            string.concat("commit:", vm.parseJsonString(j, ".upstream_commit")),
+            string(vm.ffi(cmd)),
+            "G5 KAT result is for another commit"
+        );
+    }
+
     // =====================  GATE: verifier cases  =====================
 
     function test_G1_valid() public view {
@@ -113,6 +148,10 @@ abstract contract SchemeBench is Test {
         for (uint256 i; i < N; i++) {
             assertFalse(_check(_truncate(pks[i], pks[i].length - 1), D0, sig0[i]), "G7 short pk accepted");
             assertFalse(_check(new bytes(pks[i].length), D0, sig0[i]), "G7 zero pk accepted");
+            // Deterministic non-canonical encodings: the key with trailing bytes appended. A truncated key is only
+            // rejected by chance when a verifier ignores the length (ABI zero-padding restores a key ending in 0x00).
+            assertFalse(_check(bytes.concat(pks[i], hex"00"), D0, sig0[i]), "G7 extended pk (+0x00) accepted");
+            assertFalse(_check(bytes.concat(pks[i], hex"ff"), D0, sig0[i]), "G7 extended pk (+0xff) accepted");
         }
     }
 
