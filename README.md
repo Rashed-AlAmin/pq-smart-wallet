@@ -1,21 +1,60 @@
 # pq-smart-wallet
 
-> **Research demo. Not audited. Testnet only. Do not use with real funds.**
+> ⚠️ **Research demo. Not audited. Testnet only. Do not use with real funds.**
+> This project adds **no new cryptography**. It measures and packages existing, unaudited post-quantum verifiers (credits below).
 
-What a quantum-safe Ethereum account costs **today**, measured fairly, plus a minimal opt-in path for an existing address.
+<!-- DRAFT: every ⟨TBD⟩ is filled ONLY from bench/report output at a pinned commit. Never fill one by hand. -->
 
-- **PQ-Bench**: one harness, one method, every on-chain post-quantum verifier we could pin (Falcon, ML-DSA, hash-based), compared side by side with ECDSA. The method is in [METHOD.md](METHOD.md).
-- **7702 killswitch**: an EIP-7702 delegate that lets an existing EOA add a post-quantum key and later turn ECDSA off for calls through the delegate. See METHOD.md §6 for its honest limits.
-- **Demo page**: sign with a PQ key, verify on Sepolia, and see the gas next to ECDSA. *(planned)*
+**What does it cost, today, on Ethereum, to authorise a transaction with a post-quantum signature instead of ECDSA, and how can an existing address opt in?**
 
-## Why
-The author's paper measured how ready Ethereum clients are for the post-quantum migration *(link when public)*. This repo measures the on-chain side of the same problem and ships a small, honest fix.
+This repo answers that in three parts:
 
-## Status
-Design phase. See [SURVEY.md](SURVEY.md) for prior art and [METHOD.md](METHOD.md) for the benchmark design. No results yet.
+1. **PQ-Bench.** One harness with one method measures every on-chain post-quantum verifier we could pin, side by side with ECDSA. → [METHOD.md](METHOD.md)
+2. **PQDelegate7702 ("killswitch").** An EIP-7702 delegate that lets an existing EOA add a post-quantum key, require it alongside ECDSA, and later turn ECDSA off for calls through the delegate. Read the limits below before trusting it.
+3. **Demo page.** Sign with a post-quantum key in your browser, verify it on Sepolia for free, flip one bit and watch it fail, and compare the gas with ECDSA. → [demo/DESIGN.md](demo/DESIGN.md)
 
-## Credit
-The post-quantum verifiers are by [ZKNox](https://github.com/ZKNoxHQ) (ETHFALCON, ETHDILITHIUM, ethshrincs; MIT). The account design is inspired by the Ethereum Foundation's [Kohaku pq-account](https://github.com/ethereum/kohaku/tree/master/packages/pq-account). This project adds no new cryptography; it measures and packages existing work.
+## Why this exists
+
+My research paper ⟨TBD: title + link when public⟩ measures how deeply Ethereum and other blockchain clients are wired to today's quantum-breakable signature schemes. That is the *off-chain* side of the migration problem. This repo looks at the *on-chain* side: published gas figures for the same post-quantum scheme differ by up to ~9× between sources (ML-DSA: 0.93M to 8.39M gas, as reported) (see [SURVEY.md](SURVEY.md)), because they use different branches, encodings and gas accounting. You can't plan a migration on numbers that don't agree. So: **measure fairly first, then ship the smallest honest fix.**
+
+## Results
+
+Measured by PQ-Bench at commit ⟨TBD⟩, solc ⟨TBD⟩, EVM `prague`. Cold access, median of ≥10 signatures (min–max in [RESULTS.md](RESULTS.md)). A row appears only if the scheme passes the [correctness gate](bench/GATE.md).
+
+| Scheme | Gate | Verify (exec gas) | Calldata gas | `validateUserOp` | Sig bytes | Pubkey bytes |
+|---|---|---|---|---|---|---|
+| ECDSA secp256k1 (baseline) | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | 65 | 64 |
+| P-256 (precompile) | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | 64 | 64 |
+| Falcon-512 (NIST) | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ |
+| ETHFALCON | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ |
+| ML-DSA-44 (FIPS 204) | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ |
+| ETHDilithium | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ |
+| SHRINCS (hash-based) | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ | ⟨TBD⟩ |
+
+The headline table uses upstream **main** branches. Faster experimental branches are measured separately in RESULTS.md and are not mixed in. One-off key setup cost is reported separately, never folded into per-transaction gas.
+
+## Honest limits (read before using)
+
+- **Unaudited.** The verifiers are experimental, and upstream says "DO NOT USE IN PRODUCTION". Our account and delegate contracts are unaudited too.
+- **7702 does not make an EOA quantum-safe.** Even after the killswitch, the EOA's original secp256k1 key can still send a plain transaction or sign a new EIP-7702 delegation, which bypasses this contract entirely. A quantum attacker who recovers that key wins. Our test suite *asserts* this bypass still works (gate case **D7**) so this sentence can't silently go stale. Closing the gap needs a protocol change (e.g. [EIP-7932](https://ethereum-magicians.org/t/eip-7932-multi-algorithm-signing-support-algorithmic-transactions/23514), [EIP-8141](https://eips.ethereum.org/EIPS/eip-8141), or a key-deactivation EIP).
+- **ERC-4337 is not end-to-end post-quantum.** The bundler's outer transaction is still signed with ECDSA. The account is protected; the transport is not.
+- **Demo variants.** The browser signs live with **NIST ML-DSA-44** only. ETHFALCON/ETHDilithium appear as **pre-signed test vectors** (made offline with the upstream signer), clearly labelled, because no browser signer exists for those Keccak-based variants.
+- **Demo verifiers are not ours.** Until we deploy our own, the demo calls verifier contracts deployed on Sepolia by ZKNox / EF Kohaku. The page names each address and its source.
+- **Local gas ≠ every chain.** Numbers are measured under `prague` rules on a local EVM. L2s and future forks (e.g. an NTT precompile, [EIP-7885](https://eips.ethereum.org/EIPS/eip-7885)) will change them.
+
+## Reproduce
+
+⟨TBD after phase 1: exact `foundryup` version, `forge test` command, and the report script.⟩
+
+## Credits
+
+- **[ZKNox](https://github.com/ZKNoxHQ)**: [ETHFALCON](https://github.com/ZKNoxHQ/ETHFALCON), [ETHDILITHIUM](https://github.com/ZKNoxHQ/ETHDILITHIUM), [ethshrincs](https://github.com/ZKNoxHQ/ethshrincs) (MIT). All the post-quantum verification code measured here is theirs.
+- **Ethereum Foundation, [Kohaku `pq-account`](https://github.com/ethereum/kohaku/tree/master/packages/pq-account)**: the hybrid ERC-4337 post-quantum account design that inspired ours. It is cited only, and no code is copied (no licence detected).
+- **[ZKNoxHQ/PQKINGS](https://github.com/ZKNoxHQ/PQKINGS)**: prior hackathon work on a 7702 hybrid account.
+- **[noble-post-quantum](https://github.com/paulmillr/noble-post-quantum)** (MIT): the in-browser ML-DSA signer for the demo.
+
+This project measures and packages their work. Any mistakes in measurement are ours.
 
 ## Licence
-MIT (see [LICENSE](LICENSE)). Third-party code keeps its own licence.
+
+MIT, see [LICENSE](LICENSE). Third-party code keeps its own licence.
