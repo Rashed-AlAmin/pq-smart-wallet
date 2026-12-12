@@ -1,0 +1,17 @@
+{
+  "calldata_sig_eip2028": 1028,
+  "calldata_sig_eip7623_floor": 2570,
+  "n_samples": 10,
+  "noop_overhead_cold": 3668,
+  "noop_overhead_warm": 1140,
+  "pk_bytes": 64,
+  "scheme": "ecdsa-k1",
+  "sig_bytes": 65,
+  "validate_userop_cold_max": 45395,
+  "validate_userop_cold_median": 45375,
+  "validate_userop_cold_min": 45351,
+  "verify_exec_cold_max": 4254,
+  "verify_exec_cold_median": 4254,
+  "verify_exec_cold_min": 4234,
+  "verify_exec_warm_median": 4254
+}
