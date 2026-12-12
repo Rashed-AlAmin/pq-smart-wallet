@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQ-Bench Live</title>
+<meta name="description" content="Sign with a post-quantum key and verify it on Sepolia for free. Research demo, not audited, testnet only.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "@noble/post-quantum/": "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/",
+    "@noble/hashes/": "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/",
+    "@noble/curves/": "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/",
+    "@noble/ciphers/": "https://cdn.jsdelivr.net/npm/@noble/ciphers@2.4.0/"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/sha3.js": "sha384-IT/CA0UQxCI3fLDdZcqKlKmr/XVBDPGkB4SxGvCqwmzqdmr35J4qqRxH5WsqYYtB",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/utils.js": "sha384-YFMR8BWPimRHARZs0bAtgjKOWPQL0ND/lZk6QwHVzhzx71FWSqzQb1ToPgVtqapB",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/sha2.js": "sha384-YXgpTrphhgj/WMtfF9PcPZQOE57vqATkv4wTjdFflOBTMR5ro2T6S/MkCc9vVH5q",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/_u64.js": "sha384-SPLtaj6mblQ3NtLCy4eidRByUQWvhD8+J1MpyW8ejRRfwyGrzdElsKxcrcBmGjZY",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/_md.js": "sha384-+inj+kU2SrziXaCzySRcSf7kOiLEfScN7pI3vq97++FGKDRSw3MJ0t0l37dQWmKc",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/legacy.js": "sha384-0jB24bW9lAVeQ6N+1J5hDmWtio1Pn5vx3+RMWQ8C6TUHpnILHsRDC0RdvP99O52Q",
+    "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/ml-dsa.js": "sha384-UrSJV+yZJDzkTcFGm/b4MTupcQ6vKYxOO53hOx41rTcuJRJLylX3Wy87bBH8ZTbf",
+    "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/utils.js": "sha384-cFZnN6r3eHUtLySj3b6/nvGwOkseylmRhBU8ARPSwnHxqn5qe+uEdTYQ4kFpRTNF",
+    "https://cdn.jsdelivr.net/npm/@noble/post-quantum@0.7.1/_crystals.js": "sha384-Bfh7z4BRC7JaTs8oJ+RLORtqNz6zaxvoeKd50h3PqLlO29xDyGfsqKB5BLLvNhf3",
+    "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/abstract/fft.js": "sha384-BhhrVK9q8Q/ZSggdCXKcsDdWI95d1YMTRlhDT/+x3xiTKgWWWw2ird6lgr+1oJ1u",
+    "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/abstract/modular.js": "sha384-xR7s2u9uY85mOtRdE4RBg4QC7mI1CUwjMWOLGFwxx+LGd9Xzg6T8c5/u/3K/x6fk",
+    "https://cdn.jsdelivr.net/npm/@noble/curves@2.4.0/utils.js": "sha384-yxyxAjWSOk1k91XdLdph2I73SDcpeqSnrkUr5ru3cOL6csP8uAhQ0qgD2y7s85BT",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@2.4.0/hmac.js": "sha384-T+vGWnGryWubEFH8lQdk8LN00eOX+mpsmHwdXuC6L6KIIn46POY/2hauzVrdjZNH"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <p class="banner" role="note"><strong>Research demo. Not audited. Testnet only.</strong> Keys made here live in this tab only and are never stored.</p>
+  <h1>PQ-Bench Live</h1>
+  <p class="lede">What does a post-quantum signature cost to check on Ethereum? Sign in your browser, verify on a real Sepolia node for free, flip one bit and watch it fail, and compare the gas with ECDSA.</p>
+</header>
+
+<main>
+  <section id="rpc-section" aria-labelledby="rpc-h">
+    <h2 id="rpc-h">1 · Connection</h2>
+    <div class="row">
+      <label for="rpc">Sepolia RPC</label>
+      <select id="rpc"></select>
+      <input id="rpc-custom" type="url" placeholder="or paste another Sepolia RPC URL" autocomplete="off">
+      <button id="rpc-check" type="button">Check</button>
+    </div>
+    <p id="rpc-status" class="status" aria-live="polite">Not checked yet.</p>
+    <details id="rpc-help" hidden>
+      <summary>Why this RPC does not work, and which ones do</summary>
+      <p>This demo sends <code>eth_call</code> with a <em>state override</em>: it puts the pinned verifier code and your public key at scratch addresses for the duration of one read-only call. Not every public RPC supports that. These worked when the page was built:</p>
+      <ul id="rpc-list"></ul>
+    </details>
+  </section>
+
+  <section aria-labelledby="sign-h">
+    <h2 id="sign-h">2 · Sign</h2>
+    <div class="row">
+      <label for="scheme">Scheme</label>
+      <select id="scheme">
+        <option value="live-mldsa-44">ML-DSA-44 (FIPS 204), live key in your browser</option>
+        <option value="mldsa-44">ML-DSA-44, pre-signed test vector</option>
+        <option value="ethdilithium">ETHDilithium (Keccak variant), pre-signed test vector</option>
+        <option value="falcon-512">Falcon-512 (NIST), pre-signed test vector</option>
+        <option value="ethfalcon">ETHFALCON (Keccak variant), pre-signed test vector</option>
+        <option value="ecdsa-k1">ECDSA secp256k1 (baseline), pre-signed test vector</option>
+      </select>
+    </div>
+    <div id="live-box">
+      <div class="row">
+        <button id="keygen" type="button">Generate ML-DSA-44 key</button>
+        <span id="key-info" class="mono small"></span>
+      </div>
+      <div class="row">
+        <label for="msg">Message</label>
+        <input id="msg" type="text" value="hello, post-quantum Ethereum" maxlength="200">
+      </div>
+    </div>
+    <p id="vector-note" class="small" hidden>A pre-signed vector is a fixed message signed offline by the pinned upstream reference signer, used for variants that have no browser signer. The message is <q id="vector-msg"></q>.</p>
+    <div class="row">
+      <button id="sign" type="button">Sign</button>
+      <span id="sig-info" class="mono small"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="verify-h">
+    <h2 id="verify-h">3 · Verify on Sepolia (free)</h2>
+    <div class="row">
+      <button id="verify" type="button">Verify</button>
+      <button id="tamper" type="button">Flip one bit and verify</button>
+    </div>
+    <div id="result" class="result" aria-live="polite"></div>
+    <p class="label-honest"><strong>How this runs:</strong> pinned ZKNox code executed by a Sepolia node via eth_call override, not a deployed contract.</p>
+  </section>
+
+  <section aria-labelledby="cmp-h">
+    <h2 id="cmp-h">4 · Gas next to ECDSA</h2>
+    <p class="small">Verify-call gas from PQ-Bench (local EVM, median of 10 signatures, cold, net of call overhead), next to your live call measured the same way. Rows come from <code>bench/report/raw/*.json</code>. The full ERC-4337 <code>validateUserOp</code> cost is about 40–90k higher per scheme (see the repo's bench/RESULTS.md).</p>
+    <div id="bars" class="bars"></div>
+  </section>
+
+  <section aria-labelledby="wit-h">
+    <h2 id="wit-h">5 · Second witness: a real deployed contract</h2>
+    <p>The same ETHFALCON test vector, sent to ZKNox's verifier as <strong>deployed on Sepolia for the EF Kohaku project</strong>. <span class="tag">theirs, older build (Feb 2026, pre-audit)</span></p>
+    <div class="row"><button id="witness" type="button">Check with the deployed contract</button></div>
+    <div id="witness-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="vy-h">
+    <h2 id="vy-h">Verify this yourself</h2>
+    <div id="verify-yourself" class="vy"></div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Research demo, not audited. Testnet only.</strong> No transaction is ever sent, and no wallet or ETH is needed.</p>
+  <p>Credits: post-quantum verifiers by <a href="https://github.com/ZKNoxHQ">ZKNox</a> (MIT). The hybrid account design is inspired by the Ethereum Foundation's <a href="https://github.com/ethereum/kohaku/tree/master/packages/pq-account">Kohaku pq-account</a>. In-browser ML-DSA comes from <a href="https://github.com/paulmillr/noble-post-quantum">noble-post-quantum</a> (MIT), and the ML-DSA key expansion from ZKNox's MIT JS helper.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

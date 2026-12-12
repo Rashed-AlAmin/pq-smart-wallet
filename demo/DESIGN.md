@@ -28,3 +28,16 @@ Status: plan only. Nothing built. One static `index.html` plus ES modules loaded
 ## Not in scope
 
 Mainnet, real funds, storing keys (no localStorage for secret keys), custom crypto, and analytics.
+
+## As built (2026-12-13), with changes from the plan above
+
+- **Verification path = eth_call state override** (approved by the manager). The page injects the PINNED verifier runtime, the SSTORE2 key code and our `Harness` at scratch addresses inside one read-only `eth_call` on a real Sepolia node. Label shown next to the numbers: "pinned ZKNox code executed by a Sepolia node via eth_call override, not a deployed contract". Kohaku's deployed ETHFALCON verifier is a second witness, labelled "theirs, older build (Feb 2026, pre-audit)".
+- **RPC support is detected, never assumed.** On load, and on every RPC change, the page checks the chain id and probes a state override (code that returns `0x42`). On failure it names the reason and lists RPCs that worked on 2026-12-13: publicnode, Tenderly gateway, ethPandaOps. All three were checked for override support, CORS and an ML-DSA-sized call.
+- **One cold verification per call, gas capped at 16,777,216** (EIP-7825, Osaka, live on Sepolia). Measured: some backends apply this cap to `eth_call` even when 40M is requested. That made a cold+warm ML-DSA pair fail *intermittently* (2 of 4 repeats). The live warm figure was dropped; the bench reports warm.
+- **Live signing: ML-DSA-44 only**, with noble-post-quantum 0.7.1 plus ZKNox's MIT JS key expansion (vendored unmodified in `vendor/`) and our ~100-line ABI encoder (`abi.js`). Cross-implementation check: for the same 32-byte seed, noble + this JS produce a 22,400-byte on-chain key and a deterministic signature that are **byte-identical** to the pinned Python reference. The other schemes use pre-signed vectors from the pinned signers.
+- **Supply chain:** noble modules load from jsdelivr at exact versions, with an import map carrying SHA-384 `integrity` for all 13 modules. The hashes are computed from the npm tarballs and spot-checked against the CDN by `build_assets.py`. The page re-checks keccak256 of every bytecode before injecting it.
+- **Bars compare like with like:** bench verify-call gas versus the live verify-call gas (same method), not `validateUserOp`.
+- **Not on the page:** per-scheme gate results. They live in the repo, and the ML-DSA G7 note there is private until Rashed decides (F-1).
+
+Tested 2026-12-13 in Chrome against publicnode: 5 pre-signed vectors × 3 runs, all valid with stable gas, and every bit-flip rejected. Live ML-DSA-44: valid ×3, tamper rejected. Kohaku witness accepts. Wrong-chain, HTTP-error and unreachable RPCs each show their reason and the help list, and verify stays disabled.
+Rebuild assets: `.venv/bin/python -I demo/build_assets.py <dir with extracted @noble npm packages>`
