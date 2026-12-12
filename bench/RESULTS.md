@@ -23,8 +23,16 @@ Ratios against the baseline, derived from the rows above, for `validateUserOp`: 
 ## ML-DSA keys are expanded
 The ZKNox ML-DSA verifiers store the key pre-expanded (A-hat and t1 in NTT form, 22,400 B instead of the 1,312 B FIPS 204 key). That saves the ExpandA work on every verify but costs about 4.85M gas once to store. A verifier that expands on the fly would trade the other way. Rows say which form they use.
 
-## Spread in falcon-512 (inferred, not yet verified)
-NIST Falcon's verify gas varies by ~255k across the 10 signatures (3.62M–3.88M), while ETHFALCON varies by about 2k. A likely cause, NOT yet measured, is that SHAKE256 hash-to-point uses rejection sampling, so some salts need one more Keccak-f block, and one block in pure Solidity costs about that much. This is why we report median and min–max, not a single sample.
+## Spread in falcon-512 (measured)
+NIST Falcon's verify gas is bimodal. It depends on how many 136-byte SHAKE256 blocks hash-to-point must squeeze for that signature's salt: 8 blocks give 544 two-byte samples, and a 9th is needed when more than 32 of them are rejected (each sample is accepted with probability 5q/2^16 ≈ 0.938).
+Probe (`bench/test/probes/Falcon512Variance.t.sol` + `bench/probes/falcon_blocks.py`, 30 signatures by key 0, the block count computed independently from each salt):
+
+| SHAKE blocks | sigs | cold verify gas, min–max | mean |
+|---|---|---|---|
+| 8 | 15 | 3,625,088 – 3,628,518 | 3,627,407 |
+| 9 | 15 | 3,880,400 – 3,883,585 | 3,881,543 |
+
+The groups do not overlap, and one extra block adds 254,136 gas on average, which is the cost of one Keccak-f[1600] permutation written in Solidity. ETHFALCON runs the same rejection loop on the native KECCAK256 opcode, so its spread is only ~2k. Consequence: a wallet must budget Falcon-512 verification for the 9-block case (~3.88M), not the median.
 
 ## Not comparable with upstream or press numbers
 Upstream ETHFALCON reports ~1.4M for main (solc 0.8.25, 10,000 optimizer runs, cancun). Kohaku reports 1.69M for a hybrid ECDSA+ETHFALCON UserOp on Sepolia (whole tx, two signatures). Different settings and different scopes. See SURVEY.md.
