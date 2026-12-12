@@ -1,0 +1,5 @@
+# Python deps for the PQ test-vector signers (bench/vectors/*.py). Pinned; install into ./.venv.
+pycryptodome==3.23.0
+numpy==2.3.5
+eth-abi==5.2.0
+polyntt @ git+https://github.com/ZKNoxHQ/NTT.git@3ac5f5dc0b204e91df4f68e347ade2bd4a82bb37#subdirectory=assets/pythonref
