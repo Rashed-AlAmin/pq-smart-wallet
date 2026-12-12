@@ -65,6 +65,6 @@ After blind review 2 (allow-list, delegated-EOA reject, epoch and tags), with th
 | DM20 | epoch never incremented | D15 |
 | DM21 | rotation uses the bind tag | D15 (bind-tag proof case) |
 
-**20/20 delegate mutants caught.** The final run includes DM1–DM16 re-pointed at the current code (DM2 and DM6 now target `proofDigest`).
+**20/20 delegate mutants caught.** After blind review 3: **DM22**, which drops the allow-list re-check in `_validate`, is caught by both D16 cases. **21/21 caught** on the final contract. The final run includes DM1–DM16 re-pointed at the current code (DM2 and DM6 now target `proofDigest`).
 
 Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. Blind reviews 1 and 2 (bench/BLIND_REVIEW_{1,2}.md) were independent. Another blind review is planned before go-public.

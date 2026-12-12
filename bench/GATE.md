@@ -58,6 +58,7 @@ Every case calls the scheme through its adapter, `verify(bytes pk, bytes32 diges
 | D13 | MUST | binding or rotating into a verifier whose codehash is not on the deploy-time allow-list (an accept-everything verifier, or a real ZKNox verifier that isn't listed) | reverts with `VerifierNotAllowed(codehash)` (blind review 2, M-1) |
 | D14 | MUST | an EIP-7702-delegated EOA (code `0xef0100‖target`, even pointing at an allow-listed verifier) as the verifier | reverts with `DelegatedVerifier` (blind review 2, L-1) |
 | D15 | MUST | replaying an earlier-epoch rotate proof, and using a bind-tag proof for a rotation | `BadProof` (asserted via the revert-reason event); a fresh proof at the current epoch works (blind review 2, I-1) |
+| D16 | MUST | (a) a binding made under a deployment that lists the verifier, after re-delegating to one that does not; (b) a "sleeper" HYBRID binding to an unlisted accept-all verifier left in storage by an earlier delegate | validation FAILS closed in both; back under the listing deployment, the binding works again (blind review 3, L-1) |
 
 ## Reporting
 

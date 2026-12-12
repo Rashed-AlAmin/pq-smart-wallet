@@ -1,5 +1,5 @@
 {
- "commit": "d3bb6039732aa84c5fc80f4aefba760963fc7cb3",
+ "commit": "e5496b91e2c694a43e315ccb426f1da1a15708ab",
  "date": "2026-12-13",
  "forge": "forge Version: 1.10.1",
  "suites": {
@@ -11,9 +11,9 @@
   },
   "Delegate7702Test": {
    "failed": [],
-   "passed": 25,
+   "passed": 27,
    "skipped": [],
-   "total": 25
+   "total": 27
   },
   "ECDSAk1Bench": {
    "failed": [],

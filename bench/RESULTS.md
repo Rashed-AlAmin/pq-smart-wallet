@@ -15,7 +15,7 @@ N = 10 keys per scheme, median reported with min–max. Raw data is in `report/r
 Ratios against the baseline, derived from the rows above, for `validateUserOp`: ethfalcon ×30.3, falcon-512 ×85.7, ethdilithium ×107.3, mldsa-44 ×182.1. NIST Falcon costs ×2.8 ETHFALCON. The only difference is hash-to-point (SHAKE256 written in Solidity vs the native KECCAK256 opcode).
 
 ## PQDelegate7702 (EIP-7702 killswitch), with ETHFALCON
-Gate D0–D15: 25/25 pass, and 20/20 delegate mutants are caught (MUTANTS.md). `validateUserOp` cold: **HYBRID (ECDSA + PQ) 1,407,324**, **PQ_ONLY 1,402,624** gas, from `report/raw/delegate7702.json` (signature-dependent within about ±2k). That is about 15–20k above the plain ETHFALCON 4337 account (1,387,326): the extra ECDSA check, two-part signature decoding, namespaced storage, and one EXTCODEHASH check of the pinned verifier. **Feature-frozen** after blind review 2.
+Gate D0–D16: 27/27 pass, and 21/21 delegate mutants are caught (MUTANTS.md). `validateUserOp` cold: **HYBRID (ECDSA + PQ) 1,407,607**, **PQ_ONLY 1,402,907** gas, from `report/raw/delegate7702.json` (signature-dependent within about ±2k). That is 15,581–20,281 above the plain ETHFALCON 4337 account (1,387,326): the extra ECDSA check, two-part signature decoding, namespaced storage, one EXTCODEHASH check of the pinned verifier, and (since blind review 3) the allow-list re-check, which adds +283 gas. **Feature-frozen.**
 
 ## How to read this
 - **Verify exec** is the verifier call alone, with the cost of an identical call to a no-op verifier subtracted (cold: 3,692 to 3,881; warm: 1,164 to 1,255, depending on input size).
