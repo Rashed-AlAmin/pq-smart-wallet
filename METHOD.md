@@ -1,6 +1,6 @@
 # METHOD: how PQ-Bench measures
 
-Status: phase 1 running. ecdsa-k1 and ethfalcon are measured (bench/RESULTS.md). See "Changes from the design" at the end. Every number this project publishes must come from a run of this harness at a pinned commit. Numbers quoted from other projects stay in SURVEY.md and are labelled "as reported".
+Status: phase 1 running. ecdsa-k1, ethfalcon and falcon-512 are measured (bench/RESULTS.md). See "Changes from the design" at the end. Every number this project publishes must come from a run of this harness at a pinned commit. Numbers quoted from other projects stay in SURVEY.md and are labelled "as reported".
 
 ## 1. Question
 
@@ -104,4 +104,4 @@ The verifiers are by ZKNox (MIT). The hybrid 4337 PQ account design is EF Kohaku
 5. **PQ signing** goes through `bench/vectors/falcon_signer.py`, a wrapper around the pinned upstream Python reference with no crypto of its own. It runs as `.venv/bin/python -I`, with a venv in the project dir (pycryptodome 3.23.0, numpy 2.3.5, polyntt @ ZKNoxHQ/NTT `3ac5f5d`). Keys come from public seeds (test keys) and signing is deterministic. `ffi = true` only in `[profile.bench]`.
 6. **Key setup is reported separately.** ETHFALCON keys live in an SSTORE2 pointer (`setKey`, ~295k gas once). The account stores 20 bytes, and each verify reads the 1,089-byte pointer code, which is included in the verify gas.
 
-Run everything: `bench/kat.sh ethfalcon && FOUNDRY_PROFILE=bench forge test -j 1 --no-match-path 'bench/test/mutants/*'`
+Run everything: `bench/kat.sh ethfalcon && bench/kat.sh falcon-512 && FOUNDRY_PROFILE=bench forge test -j 1 --no-match-path 'bench/test/mutants/*'`

@@ -48,3 +48,28 @@ contract Mutant_EF2_FixedKey is ETHFalconBench {
 contract Mutant_EF3_RevertIsValid is ETHFalconBench {
     function _deployVerifier() internal override returns (IPQVerifier) { return IPQVerifier(address(new EF3RevertIsValid())); }
 }
+
+// ---- NIST Falcon-512: same mutants around the real ZKNOX_falcon ----
+import {Falcon512Bench} from "../Falcon512.t.sol";
+import {ZKNOX_falcon} from "ETHFALCON/ZKNOX_falcon.sol";
+
+contract F1AcceptAll {
+    ZKNOX_falcon internal immutable real = new ZKNOX_falcon();
+    function setKey(bytes memory pk) external returns (bytes memory) { return real.setKey(pk); }
+    function verify(bytes calldata, bytes32, bytes calldata) external pure returns (bytes4) { return IPQVerifier.verify.selector; }
+}
+
+contract F2FixedKey {
+    ZKNOX_falcon internal immutable real = new ZKNOX_falcon();
+    bytes internal first;
+    function setKey(bytes memory pk) external returns (bytes memory p) { p = real.setKey(pk); if (first.length == 0) first = p; }
+    function verify(bytes calldata, bytes32 d, bytes calldata s) external view returns (bytes4) { return real.verify(first, d, s); }
+}
+
+contract Mutant_F1_AcceptAll is Falcon512Bench {
+    function _deployVerifier() internal override returns (IPQVerifier) { return IPQVerifier(address(new F1AcceptAll())); }
+}
+
+contract Mutant_F2_FixedKey is Falcon512Bench {
+    function _deployVerifier() internal override returns (IPQVerifier) { return IPQVerifier(address(new F2FixedKey())); }
+}

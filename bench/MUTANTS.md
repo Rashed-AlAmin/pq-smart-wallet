@@ -13,6 +13,8 @@ Observed 2026-12-13, forge 1.10.1.
 | EF1 AcceptAll (ETHFALCON) | always returns the magic value | G2 G3 G4 G6 G7 G8 G9 A2 A3 A5 | the same 10 | no |
 | EF2 FixedKey (ETHFALCON) | verifies against key 0 whatever key is passed | G4 | G1 G4 G7 G10 G11 A3 | no |
 | EF3 RevertIsValid (ETHFALCON) | treats a verifier revert as success | G6 G7 A3 | G6 G7 A3 | no |
+| F1 AcceptAll (Falcon-512) | always returns the magic value | G2 G3 G4 G6 G7 G8 G9 A2 A3 A5 | the same 10 | no |
+| F2 FixedKey (Falcon-512) | verifies against key 0 whatever key is passed | G4 | G1 G4 G7 G10 G11 A3 | no |
 
 Also checked: G5 fails if the KAT result file names a different upstream commit (negative control run 2026-12-13).
 Not catchable by design: G1 for a reject-all mutant is caught, but G10/G11 are properties, not rejections, and A1/A4 test EntryPoint behaviour.

@@ -1,0 +1,19 @@
+{
+  "calldata_sig_eip2028": 14276,
+  "calldata_sig_eip7623_floor": 35690,
+  "n_samples": 10,
+  "noop_overhead_cold": 3881,
+  "noop_overhead_warm": 1255,
+  "pk_bytes_in_account": 20,
+  "pk_material_bytes": 1088,
+  "scheme": "falcon-512",
+  "setup_gas_per_key": 295113,
+  "sig_bytes": 1064,
+  "validate_userop_cold_max": 3928942,
+  "validate_userop_cold_median": 3927600,
+  "validate_userop_cold_min": 3675347,
+  "verify_exec_cold_max": 3878479,
+  "verify_exec_cold_median": 3877009,
+  "verify_exec_cold_min": 3622432,
+  "verify_exec_warm_median": 3874509
+}
