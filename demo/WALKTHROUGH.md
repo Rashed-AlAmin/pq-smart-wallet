@@ -8,7 +8,7 @@ Target length about 220 spoken words. All numbers are from bench/RESULTS.md or a
 
 **0:20, Generate ML-DSA-44 key → Sign.** "This is NIST's new standard, ML-DSA. The key is made in my browser. The signature is 2,420 bytes, against 65 for ECDSA."
 
-**0:35, Verify.** "Valid. Checking it cost about 8.3 million gas. ECDSA costs about 4 thousand, so that's roughly two thousand times more."
+**0:35, Verify.** "Valid. Checking it cost about 8.3 million gas. ECDSA costs about 4 thousand, so that's nearly two thousand times more."
 
 **0:45, Flip one bit and verify.** "One flipped bit and it's rejected. It's really checking."
 
