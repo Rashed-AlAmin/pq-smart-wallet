@@ -39,5 +39,5 @@ Mainnet, real funds, storing keys (no localStorage for secret keys), custom cryp
 - **Bars compare like with like:** bench verify-call gas versus the live verify-call gas (same method), not `validateUserOp`.
 - **Not on the page:** per-scheme gate results. They live in the repo, and the ML-DSA G7 note there is private until Rashed decides (F-1).
 
-Tested 2026-12-13 in Chrome against publicnode: 5 pre-signed vectors × 3 runs, all valid with stable gas, and every bit-flip rejected. Live ML-DSA-44: valid ×3, tamper rejected. Kohaku witness accepts. Wrong-chain, HTTP-error and unreachable RPCs each show their reason and the help list, and verify stays disabled.
+Tested 2026-12-13 in Chrome against publicnode: 5 pre-signed vectors × 3 runs, all valid with stable gas, and every bit-flip rejected. Live ML-DSA-44: valid ×3, tamper rejected. Kohaku witness accepts. Wrong-chain and HTTP-error RPCs each show their reason and the help list, and verify stays disabled (observed). The unreachable-host case was run, but its output was cut off and not inspected.
 Rebuild assets: `.venv/bin/python -I demo/build_assets.py <dir with extracted @noble npm packages>`
