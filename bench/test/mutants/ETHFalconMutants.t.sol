@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 pragma solidity ^0.8.30;
 
 // Mutation ledger, ETHFALCON. Wrappers around the REAL ZKNox verifier (so setKey works) with a broken verify.

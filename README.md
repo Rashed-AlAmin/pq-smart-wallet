@@ -90,4 +90,4 @@ This project measures and packages their work. Any mistakes in measurement are o
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Third-party code keeps its own licence.
+Split licence, see [LICENSING.md](LICENSING.md). `contracts/` and the Solidity tests that build on eth-infinitism's account-abstraction are **GPL-3.0-or-later** ([LICENSE-GPL-3.0](LICENSE-GPL-3.0)). Everything else we wrote (benchmark harness and scripts, demo, docs) is **MIT** ([LICENSE](LICENSE)). Third-party code keeps its own licence.

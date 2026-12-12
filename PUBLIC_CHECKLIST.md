@@ -4,9 +4,7 @@ Rashed flips the repo to public only when **every** box below is ticked. Status 
 
 ## Blockers
 
-- [ ] **Licence mismatch, needs a decision.** `contracts/PQAccount.sol` and `contracts/PQDelegate7702.sol` are marked MIT but import **GPL-3.0** code from eth-infinitism account-abstraction v0.7: `BaseAccount`, `Helpers`, `IAccount`, `IEntryPoint`, `PackedUserOperation`. `PQAccount` inherits the GPL `BaseAccount` implementation. The bench tests `SchemeBench.sol` and `Delegate7702.t.sol` also import the GPL `EntryPoint`. Every other dependency is MIT or MIT/Apache and is respected: ZKNox ETHFALCON/ETHDILITHIUM, InterfaceVerifier, sstore2, OpenZeppelin 5.0.2, forge-std, noble, and the vendored ZKNox JS. Options:
-  - (a) relicense `contracts/` and the affected tests as GPL-3.0, keeping the rest MIT, and state it in README/LICENSE;
-  - (b) replace the imports with minimal interfaces written from the ERC-4337 spec (CC0) and drop `BaseAccount`. That changes the frozen delegate, so blind review 3 must cover it.
+- [x] **Licence mismatch, resolved by relicensing (route a, 2026-12-13).** The 13 Solidity files that import eth-infinitism's GPL-3.0 code, directly or through `SchemeBench.sol`, now carry `GPL-3.0-or-later` (computed by following imports transitively). `LICENSE-GPL-3.0` was added, `LICENSE` (MIT) covers the rest, and `LICENSING.md` explains the split. No code changed: the gate was re-run and the gas numbers are identical.
 - [ ] **F-1 handled per Rashed's decision.** These files mention F-1 or the private process: `bench/FINDINGS.md`, `bench/F1_UPSTREAM/` (README, ISSUE_DRAFT, patch), the G7 notes in `bench/RESULTS.md` and `bench/MUTANTS.md`, the G7 FAIL in the generated README table, and `demo/DESIGN.md` (one line). Decide: report first and then publish as-is, or remove or reword before going public. Note that removing a file still leaves it in history (see "History" below).
 - [ ] **Blind review 3 done** on the final contracts, findings handled, and `bench/BLIND_REVIEW_3.md` committed.
 
