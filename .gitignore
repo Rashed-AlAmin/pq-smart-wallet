@@ -7,3 +7,5 @@ node_modules/
 *.key
 *.pem
 BRIEF.md
+.venv/
+bench/vectors/.cache/

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
-import {IPQVerifier} from "../src/IPQVerifier.sol";
+import {IPQVerifier, PQVerifierResult} from "../src/IPQVerifier.sol";
 import {Harness} from "../src/Harness.sol";
 import {NoopVerifier} from "../src/NoopVerifier.sol";
 import {PQAccount} from "../../contracts/PQAccount.sol";
@@ -38,6 +38,14 @@ abstract contract SchemeBench is Test {
     function _runKAT() internal virtual returns (bool hasKAT);
     /// G9: scheme-specific alternate encoding. Return false if none is known.
     function _runMalleability() internal virtual returns (bool hasCase);
+    /// One-off per-key setup gas (e.g. storing a PQ public key on-chain). Reported separately, never per-tx.
+    function _setupGasPerKey() internal virtual returns (uint256) {
+        return 0;
+    }
+    /// Size of the actual public key material (may differ from pks[i], e.g. a 20-byte pointer to a 1 KB key).
+    function _pkMaterialBytes() internal view virtual returns (uint256) {
+        return pks[0].length;
+    }
 
     function setUp() public virtual {
         harness = new Harness();
@@ -134,7 +142,7 @@ abstract contract SchemeBench is Test {
             (bool ok, bytes memory ret) =
                 address(verifier).staticcall(abi.encodeCall(IPQVerifier.verify, (pks[i], D0, sig0[i])));
             assertTrue(ok, "G11 verify reverted under staticcall");
-            assertTrue(abi.decode(ret, (bool)), "G11 valid sig false under staticcall");
+            assertTrue(PQVerifierResult.isValid(ok, ret), "G11 valid sig not magic under staticcall");
         }
     }
 
@@ -312,7 +320,9 @@ abstract contract SchemeBench is Test {
         vm.serializeUint(k, "validate_userop_cold_max", vMax);
         vm.serializeUint(k, "calldata_sig_eip2028", cdStd);
         vm.serializeUint(k, "calldata_sig_eip7623_floor", cdFloor);
-        vm.serializeUint(k, "pk_bytes", pks[0].length);
+        vm.serializeUint(k, "pk_bytes_in_account", pks[0].length);
+        vm.serializeUint(k, "pk_material_bytes", _pkMaterialBytes());
+        vm.serializeUint(k, "setup_gas_per_key", _setupGasPerKey());
         string memory json = vm.serializeUint(k, "sig_bytes", sig0[0].length);
         vm.writeJson(json, string.concat("./bench/report/raw/", k, ".json"));
     }

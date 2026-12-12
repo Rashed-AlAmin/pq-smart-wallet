@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {IPQVerifier} from "./IPQVerifier.sol";
+import {IPQVerifier, PQVerifierResult} from "./IPQVerifier.sol";
 
 /// Thin caller that measures gas around verifier calls.
 /// The calldata is encoded BEFORE the first gasleft(), so encoding cost is not counted.
@@ -15,8 +15,8 @@ contract Harness {
         uint256 g0 = gasleft();
         (bool success, bytes memory ret) = verifier.staticcall(cd);
         used = g0 - gasleft();
-        if (!success || ret.length != 32) return (false, true, used);
-        ok = abi.decode(ret, (bool));
+        reverted = !success;
+        ok = PQVerifierResult.isValid(success, ret);
     }
 
     /// One cold call. Used by the correctness gate.

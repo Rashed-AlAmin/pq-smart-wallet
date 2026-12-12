@@ -5,7 +5,7 @@ import {BaseAccount} from "account-abstraction/core/BaseAccount.sol";
 import {IEntryPoint} from "account-abstraction/interfaces/IEntryPoint.sol";
 import {PackedUserOperation} from "account-abstraction/interfaces/PackedUserOperation.sol";
 import {SIG_VALIDATION_FAILED, SIG_VALIDATION_SUCCESS} from "account-abstraction/core/Helpers.sol";
-import {IPQVerifier} from "../bench/src/IPQVerifier.sol";
+import {IPQVerifier, PQVerifierResult} from "../bench/src/IPQVerifier.sol";
 
 /// Minimal ERC-4337 v0.7 account. It is identical for every scheme except the verifier address and key.
 /// RESEARCH DEMO, NOT AUDITED.
@@ -32,11 +32,11 @@ contract PQAccount is BaseAccount {
         override
         returns (uint256)
     {
-        try verifier.verify(publicKey, userOpHash, userOp.signature) returns (bool ok) {
-            return ok ? SIG_VALIDATION_SUCCESS : SIG_VALIDATION_FAILED;
-        } catch {
-            return SIG_VALIDATION_FAILED;
-        }
+        // Low-level staticcall: a revert, a wrong-length return or a non-magic value all become a failure, never a revert.
+        (bool success, bytes memory ret) = address(verifier).staticcall(
+            abi.encodeCall(IPQVerifier.verify, (publicKey, userOpHash, userOp.signature))
+        );
+        return PQVerifierResult.isValid(success, ret) ? SIG_VALIDATION_SUCCESS : SIG_VALIDATION_FAILED;
     }
 
     function execute(address dest, uint256 value, bytes calldata data) external {

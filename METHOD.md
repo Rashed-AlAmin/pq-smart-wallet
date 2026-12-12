@@ -1,6 +1,6 @@
 # METHOD: how PQ-Bench measures
 
-Status: design only. Nothing here has been run yet. Every number this project publishes must come from a run of this harness at a pinned commit. Numbers quoted from other projects stay in SURVEY.md and are labelled "as reported".
+Status: phase 1 running. ecdsa-k1 and ethfalcon are measured (bench/RESULTS.md). See "Changes from the design" at the end. Every number this project publishes must come from a run of this harness at a pinned commit. Numbers quoted from other projects stay in SURVEY.md and are labelled "as reported".
 
 ## 1. Question
 
@@ -94,3 +94,14 @@ The delegate the EOA points to via EIP-7702 holds `pqPubKey` in namespaced stora
 ## 8. Credit
 
 The verifiers are by ZKNox (MIT). The hybrid 4337 PQ account design is EF Kohaku `packages/pq-account`, which is cited only. Its repo shows no licence file on the GitHub API, so none of its code is copied. Hackathon 7702 prior art: ZKNoxHQ/PQKINGS. This project measures and packages; it adds no new cryptography.
+
+## 9. Changes from the design (phase 1, 2026-12-13)
+
+1. **Interface = ERC-7913.** `verify(bytes key, bytes32 hash, bytes sig) returns (bytes4)` returns the magic value `verify.selector`. ZKNox verifiers implement exactly this, so they are called directly with **no adapter hop**. The ECDSA baseline is wrapped once with the same shape, so every row pays the same call overhead.
+2. **Compiler settings are ours, not upstream's.** Every row uses solc 0.8.30 / 200 runs / prague. Upstream ETHFALCON uses 0.8.25 / 10,000 runs / cancun, so our numbers differ from their README by design.
+3. **Cold and warm.** In forge 1.10.1 every top-level call from a test starts with an empty EIP-2929 access set, and `vm.cool` has no further effect. The harness therefore measures cold and warm inside one call. `bench/test/AccessProbe.t.sol` pins this, so a forge upgrade that changes it fails loudly.
+4. **KAT (G5)** is upstream's own KAT test, run unmodified in its submodule by `bench/kat.sh` with our compiler pins. It writes `report/raw/<scheme>-kat.json`, and G5 fails if that file is missing, not a pass, or for another upstream commit.
+5. **PQ signing** goes through `bench/vectors/falcon_signer.py`, a wrapper around the pinned upstream Python reference with no crypto of its own. It runs as `.venv/bin/python -I`, with a venv in the project dir (pycryptodome 3.23.0, numpy 2.3.5, polyntt @ ZKNoxHQ/NTT `3ac5f5d`). Keys come from public seeds (test keys) and signing is deterministic. `ffi = true` only in `[profile.bench]`.
+6. **Key setup is reported separately.** ETHFALCON keys live in an SSTORE2 pointer (`setKey`, ~295k gas once). The account stores 20 bytes, and each verify reads the 1,089-byte pointer code, which is included in the verify gas.
+
+Run everything: `bench/kat.sh ethfalcon && FOUNDRY_PROFILE=bench forge test -j 1 --no-match-path 'bench/test/mutants/*'`

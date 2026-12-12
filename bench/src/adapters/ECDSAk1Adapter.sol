@@ -9,7 +9,11 @@ import {IPQVerifier} from "../IPQVerifier.sol";
 contract ECDSAk1Adapter is IPQVerifier {
     uint256 private constant HALF_N = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0;
 
-    function verify(bytes calldata pk, bytes32 digest, bytes calldata sig) external pure returns (bool) {
+    function verify(bytes calldata pk, bytes32 digest, bytes calldata sig) external pure returns (bytes4) {
+        return _verify(pk, digest, sig) ? IPQVerifier.verify.selector : bytes4(0xffffffff);
+    }
+
+    function _verify(bytes calldata pk, bytes32 digest, bytes calldata sig) private pure returns (bool) {
         if (pk.length != 64 || sig.length != 65) return false;
         bytes32 r = bytes32(sig[0:32]);
         bytes32 s = bytes32(sig[32:64]);

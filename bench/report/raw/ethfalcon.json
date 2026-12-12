@@ -1,0 +1,19 @@
+{
+  "calldata_sig_eip2028": 14216,
+  "calldata_sig_eip7623_floor": 35540,
+  "n_samples": 10,
+  "noop_overhead_cold": 3881,
+  "noop_overhead_warm": 1255,
+  "pk_bytes_in_account": 20,
+  "pk_material_bytes": 1088,
+  "scheme": "ethfalcon",
+  "setup_gas_per_key": 295005,
+  "sig_bytes": 1064,
+  "validate_userop_cold_max": 1388428,
+  "validate_userop_cold_median": 1387326,
+  "validate_userop_cold_min": 1386431,
+  "verify_exec_cold_max": 1338023,
+  "verify_exec_cold_median": 1336540,
+  "verify_exec_cold_min": 1335858,
+  "verify_exec_warm_median": 1334040
+}
