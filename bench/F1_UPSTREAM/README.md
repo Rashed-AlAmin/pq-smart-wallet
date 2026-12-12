@@ -1,6 +1,6 @@
-# F-1 upstream package: PAUSED
+# F-1 upstream package: FILED
 
-**Status: PAUSED by Rashed (2026-12-13). Do not file, post, open a PR or contact anyone.** Rashed decides on 2026-12-14.
+**Status: filed on 2026-12-13 as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46)** (Rashed approved; opened from his account with the patch and test below). The notes below are the pre-filing verification.
 
 Read-only verification, 2026-12-13:
 - **Still present at upstream HEAD.** ETHDILITHIUM `main` HEAD = `06f38c1` = our pin. Measured: the new test fails on HEAD in upstream's own setup (their foundry.toml: solc 0.8.30, osaka, 10,000 runs). `pk||0x00` returns the magic value for both ML-DSA and ETHDilithium.

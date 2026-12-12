@@ -5,18 +5,18 @@ Rashed flips the repo to public only when **every** box below is ticked. Status 
 ## Blockers
 
 - [x] **Licence mismatch, resolved by relicensing (route a, 2026-12-13).** The 13 Solidity files that import eth-infinitism's GPL-3.0 code, directly or through `SchemeBench.sol`, now carry `GPL-3.0-or-later` (computed by following imports transitively). `LICENSE-GPL-3.0` was added, `LICENSE` (MIT) covers the rest, and `LICENSING.md` explains the split. No code changed: the gate was re-run and the gas numbers are identical.
-- [ ] **F-1 handled per Rashed's decision.** These files mention F-1 or the private process: `bench/FINDINGS.md`, `bench/F1_UPSTREAM/` (README, ISSUE_DRAFT, patch), the G7 notes in `bench/RESULTS.md` and `bench/MUTANTS.md`, the G7 FAIL in the generated README table, and `demo/DESIGN.md` (one line). Decide: report first and then publish as-is, or remove or reword before going public. Note that removing a file still leaves it in history (see "History" below).
+- [x] **F-1 handled per Rashed's decision (2026-12-13):** reported upstream as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test, opened from Rashed's account). The F-1 files stay in the repo and link the PR. **Until #46 is merged, the ML-DSA verifiers (`ZKNOX_dilithium`, `ZKNOX_ethdilithium`) must stay off every PQDelegate7702 allow-list.** No comments on the PR from this side.
 - [ ] **Blind review 3 done** on the final contracts, findings handled, and `bench/BLIND_REVIEW_3.md` committed.
 
 ## History and secrets
 
 - [x] **History scan, 2026-12-13, 23 commits.** `git log --all -p` was grepped for private-key or PEM markers, `private_key`/`ETH_PRIVATE_KEY=`, Infura/Alchemy key URLs, `api_key`, GitHub tokens (`ghp_`, `github_pat_`), `sk-ant-`, AWS `AKIA…`, mnemonics, local paths (`/home/…`, scratchpad), personal or other-project names, and `.env`/`.key`/`.pem`/cache/keystore file names. **No hits**, except `BRIEF.md` appearing only as a `.gitignore` line (the brief itself was never committed). All 23 commits are authored `Rashed Al Amin <rashedalamin4@gmail.com>`. Re-run this right before flipping, since commits added later are not covered.
-- [ ] If any F-1 or internal file is removed **and** must not stay in history, rewrite history (as was done once for BRIEF.md) and force-push before going public. Otherwise it stays retrievable.
+- [ ] If any internal file is removed **and** must not stay in history, rewrite history (as was done once for BRIEF.md) and force-push before going public. Otherwise it stays retrievable. (The F-1 files no longer need this: F-1 is public.)
 - [x] Test keys are derived at runtime from public seeds. `bench/vectors/.cache/` (cached test secret keys) is git-ignored and was never committed.
 
 ## Internal-process wording (decide: keep, or reword)
 
-Mentions of "manager", "Rashed's call/decides", "PAUSED" or F-1 appear in: `METHOD.md` (3), `SURVEY.md` (1), `bench/BLIND_REVIEW_1.md` (2), `bench/BLIND_REVIEW_2.md` (1), `bench/ERC7562.md` (1), `bench/FINDINGS.md` (4), `bench/F1_UPSTREAM/*` (5), `bench/MUTANTS.md` (1), `bench/RESULTS.md` (2), `demo/DESIGN.md` (4). None is a secret, but they read as internal notes.
+Mentions of "manager" or "Rashed's call" remain in `METHOD.md`, `SURVEY.md`, `bench/BLIND_REVIEW_1.md`, `bench/BLIND_REVIEW_2.md`, `bench/ERC7562.md`, `bench/MUTANTS.md`, `bench/RESULTS.md` and `demo/DESIGN.md`. F-1 is now public (#46), so the F-1 mentions are fine as they are. None of these is a secret, but they read as internal notes; decide whether to keep or reword them.
 
 ## Content
 

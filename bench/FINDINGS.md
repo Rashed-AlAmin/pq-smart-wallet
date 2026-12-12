@@ -1,6 +1,6 @@
 # Findings from PQ-Bench runs
 
-Findings about upstream code. Status: **reported to the project manager only. Nothing is filed upstream** (that decision belongs to Rashed).
+Findings about upstream code. Status: F-1 **reported upstream on 2026-12-13** as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test), with Rashed's approval.
 
 ## F-1: ZKNox ML-DSA verifiers accept non-canonical key encodings (gate case G7)
 
@@ -12,4 +12,4 @@ Findings about upstream code. Status: **reported to the project manager only. No
 - **Effect on PQ-Bench numbers:** none. Gas is measured on canonical 20-byte keys only.
 - **Gate history:** the original G7 (truncate the last byte) caught this only by chance, on the one key whose pointer ends in `00`. G7 now also appends `0x00` and `0xff`, which catches it deterministically for any key.
 
-**F-1 and the delegate's allow-list (private note, 2026-12-13):** the ZKNox ML-DSA verifiers pass the purity check, so they *can* be allow-listed, but they still carry F-1. Inside PQDelegate7702 this is not exploitable by a third party: the account stores and proves the exact key bytes it bound. It is one more reason to wait for Rashed's F-1 decision before recommending the ML-DSA verifiers for any allow-list.
+**F-1 and the delegate's allow-list (2026-12-13):** the ZKNox ML-DSA verifiers pass the purity check, so they *can* be allow-listed, but they still carry F-1. Inside PQDelegate7702 this is not exploitable by a third party: the account stores and proves the exact key bytes it bound. Keep the ML-DSA verifiers off any allow-list until [#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) is merged.

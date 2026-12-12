@@ -1,4 +1,4 @@
-<!-- DRAFT. NOT FILED. PAUSED: Rashed decides on 2026-12-14 whether and how to contact ZKNox. Do not file, post or send. -->
+<!-- Pre-filing draft. Superseded: filed as a PR, https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46 -->
 
 **Title:** ERC-7913 `verify` accepts non-canonical key lengths in ZKNOX_dilithium / ZKNOX_ethdilithium (parity with ETHFALCON L-2)
 
