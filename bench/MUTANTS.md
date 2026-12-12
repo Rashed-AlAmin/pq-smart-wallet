@@ -22,3 +22,21 @@ Observed 2026-12-13, forge 1.10.1.
 
 Also checked: G5 fails if the KAT result file names a different upstream commit (negative control run 2026-12-13).
 Not catchable by design: G1 for a reject-all mutant is caught, but G10/G11 are properties, not rejections, and A1/A4 test EntryPoint behaviour.
+
+## PQDelegate7702 (our own contract), `python3 bench/mutate_delegate.py`
+
+Each mutation is applied to `contracts/PQDelegate7702.sol`, the D-gate runs, then the file is restored. Observed 2026-12-13:
+
+| Mutant | Breakage | Caught by |
+|---|---|---|
+| DM1 | HYBRID skips the ECDSA check | D2 |
+| DM2 | setPQKey ignores the PQ proof | D1 (both) |
+| DM3 | setPQKey ignores the mode (re-bind allowed) | D5 (both) |
+| DM4 | execute also callable by the EOA itself | D2, D4 |
+| DM5 | PQ_ONLY still accepts ECDSA alone | D4 |
+| DM6 | bind digest omits the account address (cross-account proof replay) | D1 replay |
+| DM7 | setPQKey callable by anyone | D1 |
+| DM8 | killswitch callable directly by the EOA | D5 |
+| DM9 | UNSET accepts a decoded ECDSA-only op | D3 unset, **after a fix**: the first DM9 was unrealistic (it read raw signature bytes, not the decoded ECDSA part) and was not caught. The realistic version is caught only after D3 also tries an ECDSA-only op. |
+
+Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. An independent review is still open.

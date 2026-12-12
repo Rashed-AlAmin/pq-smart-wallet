@@ -177,6 +177,7 @@ contract Delegate7702Test is Test {
 
     function test_D3_unsetRejectsEverything() public {
         assertEq(_vd(_sign(_op(_pay()), 0)), 1, "D3 UNSET account validated an op");
+        assertEq(_vd(_sign(_op(_pay()), 1)), 1, "D3 UNSET account validated an ECDSA-only op");
     }
 
     function test_D3_malformedSignatureReturnsOne() public {
