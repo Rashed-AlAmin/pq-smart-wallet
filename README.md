@@ -46,7 +46,29 @@ The headline table uses upstream **main** branches. Faster experimental branches
 
 ## Reproduce
 
-⟨TBD after phase 1: exact `foundryup` version, `forge test` command, and the report script.⟩
+Tested from a fresh clone on 2026-12-13 (Linux, 7 GB RAM; peak about 200 MB per run).
+
+```bash
+git clone --recursive <this repo> && cd pq-smart-wallet   # or: git submodule update --init --recursive
+foundryup --install stable                    # prebuilt Foundry; results were produced with forge 1.10.1 (7c15a1dd)
+python3 -m venv .venv && .venv/bin/pip install -r bench/requirements.txt   # pinned deps of the PQ test-vector signers
+
+# 1. upstream KATs, run unmodified inside each submodule under our compiler pins (G5 reads these results)
+for s in ethfalcon falcon-512 mldsa-44 ethdilithium; do bench/kat.sh $s; done
+
+# 2. correctness gate + gas for every scheme and the 7702 delegate (writes bench/report/raw/*.json)
+FOUNDRY_PROFILE=bench forge test -j 1 --no-match-path 'bench/test/mutants/*'
+
+# 3. mutation ledgers: every mutant must FAIL the gate
+FOUNDRY_PROFILE=bench forge test -j 1 --match-path 'bench/test/mutants/*' --no-match-test gas_report
+python3 bench/mutate_delegate.py
+```
+
+- `FOUNDRY_PROFILE=bench` is the only profile with `ffi = true`: PQ signatures come from the pinned upstream Python reference through `vm.ffi`, run as `.venv/bin/python -I`.
+- The first run generates 40 test keys (about 13 s each for Falcon) and caches them in `bench/vectors/.cache/`.
+- `-j 1` keeps memory flat. The ML-DSA tests are the slowest (a few minutes).
+- Expected: every suite passes except the ML-DSA rows' G7 case (see [bench/RESULTS.md](bench/RESULTS.md)). The ECDSA row's G5 is skipped (no upstream KAT applies).
+- Demo: `python3 -m http.server 8765 --directory demo`, then open http://127.0.0.1:8765. Its assets are rebuilt by `demo/build_assets.py` (see [demo/DESIGN.md](demo/DESIGN.md)).
 
 ## Credits
 
