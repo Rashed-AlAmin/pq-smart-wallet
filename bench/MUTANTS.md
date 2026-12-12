@@ -39,4 +39,20 @@ Each mutation is applied to `contracts/PQDelegate7702.sol`, the D-gate runs, the
 | DM8 | killswitch callable directly by the EOA | D5 |
 | DM9 | UNSET accepts a decoded ECDSA-only op | D3 unset, **after a fix**: the first DM9 was unrealistic (it read raw signature bytes, not the decoded ECDSA part) and was not caught. The realistic version is caught only after D3 also tries an ECDSA-only op. |
 
-Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. An independent review is still open.
+After the blind-review fixes (M-1, L-2, L-3), with the full ledger re-run on the fixed contract:
+
+| Mutant | Breakage | Caught by |
+|---|---|---|
+| DM2 (now in shared `_bindKey`) | bind AND rotate skip the PQ proof | D1 (both), D9 |
+| DM10 | no verifier EXTCODEHASH check in validation | D8 |
+| DM11 | `rotateKey` callable by the EOA itself | D9 |
+| DM13 | `rotateKey` allowed in UNSET | D9 unset |
+| DM14 | no ERC-721 receiver hook | D11 |
+| DM15 | ERC-1155 batch hook returns the wrong value | D11 |
+| DM16 | validation reads another contract's storage (EntryPoint nonce) | D12 (both) |
+
+15/15 caught. L-1 is documentation plus a DOCUMENT case (D10 asserts the limit still exists), so it has no "remove the fix" mutant.
+
+**Vacuous-pass caught while adding D9:** the first negative rotation tests ("bad proof leaves the key unchanged") passed because the UserOp ran out of gas (callGasLimit 200k < a 1.4M PQ proof check), not because of the check under test. They now assert the exact revert reason via the EntryPoint's `UserOperationRevertReason` event, and callGasLimit is 3M.
+
+Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. Blind review 1 (bench/BLIND_REVIEW_1.md) found M-1, L-1, L-2 and L-3, all handled above. A second blind review is pending.

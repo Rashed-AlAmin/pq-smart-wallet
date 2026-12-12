@@ -2,6 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
+import {VmSafe} from "forge-std/Vm.sol";
 import {PQDelegate7702} from "../../contracts/PQDelegate7702.sol";
 import {IPQVerifier} from "../src/IPQVerifier.sol";
 import {ZKNOX_ethfalcon} from "ETHFALCON/ZKNOX_ethfalcon.sol";
@@ -353,6 +354,54 @@ contract Delegate7702Test is Test {
         assertEq(m.balanceOf(eoa, 7) + m.balanceOf(eoa, 9), 7, "D11 ERC-1155 receive failed");
         assertTrue(acct.supportsInterface(0x150b7a02) && acct.supportsInterface(0x4e2312e0) && acct.supportsInterface(0x01ffc9a7), "D11 ERC-165");
         assertFalse(acct.supportsInterface(0xffffffff), "D11 ERC-165 must reject 0xffffffff");
+    }
+
+    // ---- D12 (blind review L-3): PARTIAL ERC-7562 check of the validation frame, measured with state-diff recording ----
+    // Covers: storage only in the account's own (associated) storage, no storage writes, no CREATE/SELFDESTRUCT,
+    // no BALANCE, and code access only to addresses that have code (OP-041). It does NOT cover banned opcodes
+    // (TIMESTAMP, NUMBER, GASPRICE, ...) or the GAS-before-CALL rule. Those come from bench/erc7562_static.sh
+    // (static, over-approximate) and, ideally, geth's erc7562Tracer (not run yet).
+    function _checkValidationAccesses(uint8 kind) internal {
+        PackedUserOperation memory op = _sign(_op(_pay()), kind);
+        bytes32 h = ep.getUserOpHash(op);
+        vm.startStateDiffRecording();
+        vm.prank(address(ep));
+        uint256 vd = acct.validateUserOp(op, h, 0);
+        VmSafe.AccountAccess[] memory acc = vm.stopAndReturnStateDiff();
+        assertEq(vd, 0, "D12 setup: op should validate");
+        uint256 ownReads;
+        bool sawKeyPointerRead;
+        for (uint256 i; i < acc.length; i++) {
+            if (acc[i].kind == VmSafe.AccountAccessKind.Extcodecopy && acc[i].account == address(bytes20(acct.pqKey()))) sawKeyPointerRead = true;
+            ownReads += acc[i].storageAccesses.length;
+            VmSafe.AccountAccessKind k = acc[i].kind;
+            assertTrue(k != VmSafe.AccountAccessKind.Create && k != VmSafe.AccountAccessKind.SelfDestruct, "D12 CREATE/SELFDESTRUCT in validation");
+            assertTrue(k != VmSafe.AccountAccessKind.Balance, "D12 BALANCE in validation");
+            if (k == VmSafe.AccountAccessKind.Call || k == VmSafe.AccountAccessKind.StaticCall || k == VmSafe.AccountAccessKind.Extcodecopy
+                || k == VmSafe.AccountAccessKind.Extcodesize) {
+                address a = acc[i].account;
+                bool precompile = uint160(a) <= 0x11 || a == address(0x100);
+                assertTrue(precompile || a.code.length > 0, "D12 code access to an address without code (OP-041)");
+            }
+            for (uint256 j; j < acc[i].storageAccesses.length; j++) {
+                VmSafe.StorageAccess memory sa = acc[i].storageAccesses[j];
+                assertEq(sa.account, eoa, "D12 storage of another contract touched in validation");
+                assertFalse(sa.isWrite, "D12 storage write in validation");
+            }
+        }
+        // positive controls: the recording is not empty, and it sees what we know happens
+        assertGt(ownReads, 0, "D12 control: no storage reads recorded at all");
+        assertTrue(sawKeyPointerRead, "D12 control: verifier's EXTCODECOPY of the key pointer not recorded");
+    }
+
+    function test_D12_validationAccessesHybrid() public {
+        _bind();
+        _checkValidationAccesses(0);
+    }
+
+    function test_D12_validationAccessesPQOnly() public {
+        _toPQOnly();
+        _checkValidationAccesses(2);
     }
 
     // ---- gas ----

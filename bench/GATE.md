@@ -50,6 +50,11 @@ Every case calls the scheme through its adapter, `verify(bytes pk, bytes32 diges
 | D5 | MUST | the killswitch cannot be undone by ECDSA alone | revert |
 | D6 | MUST | storage is in the ERC-7201 namespace; re-delegating to a dummy contract and back leaves the PQ key intact | key unchanged |
 | D7 | DOCUMENT | the EOA key sends a plain tx / new type-4 delegation after `PQ_ONLY` | **succeeds**. This is the known protocol limit (METHOD §6), asserted as a test so the README claim stays true |
+| D8 | MUST | the verifier address's code changes after binding (proxy upgrade / etch to accept-all) | validation FAILS (EXTCODEHASH pinned at bind; blind review M-1) |
+| D9 | MUST | `rotateKey`: works in HYBRID and PQ_ONLY via a UserOp, with a proof by the new key; the EOA calling directly, a proof by the wrong key, a code-less verifier, or rotating in UNSET all fail, with the exact revert reason asserted | as stated |
+| D10 | DOCUMENT | in PQ_ONLY, an EIP-2612 permit signed with the EOA key is submitted by an attacker and followed by `transferFrom` | **succeeds**: a known limit (blind review L-1), asserted so the README stays true |
+| D11 | MUST | ERC-721 `safeMint`, ERC-1155 single and batch mint to the delegated EOA; ERC-165 ids | succeed / correct ids (blind review L-2) |
+| D12 | MUST | PARTIAL ERC-7562 check of `validateUserOp` (state-diff recording): only the account's own storage is read, with no writes, no CREATE/SELFDESTRUCT/BALANCE, and code access only to addresses with code; positive controls that recording saw the expected reads | as stated (blind review L-3) |
 
 ## Reporting
 
