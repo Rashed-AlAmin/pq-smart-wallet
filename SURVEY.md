@@ -47,7 +47,7 @@ Both ZKNox verifiers expose the ERC-7913 interface `verify(bytes pubkey, bytes32
 
 Why this one: it is the only piece nobody has shipped (a neutral benchmark), and it matches the paper's "measure first" method. It is small enough to finish under the RAM limit, and it does not compete with EF Kohaku. It cites Kohaku.
 
-Open questions for the manager: the Kohaku licence (we only cite it, never copy, until we know it), and whether WOTS+ is in scope (it needs one-time key state, which makes the demo bigger).
+Open questions at survey time, since resolved: the Kohaku licence (we only cite it and never copy from it), and whether WOTS+ is in scope (it is future work: no permissively licensed Solidity verifier exists, see METHOD.md).
 
 ## 6. Follow-up checks (2026-12-13)
 - Kohaku: GitHub API reports no licence, so we treat it as all rights reserved. Cite only.

@@ -1,11 +1,11 @@
 # Before this repo goes public
 
-Rashed flips the repo to public only when **every** box below is ticked. Status as of 2026-12-13 (polish pass).
+The repo goes public only when **every** box below is ticked. Status as of 2026-12-13 (polish pass).
 
 ## Blockers
 
 - [x] **Licence mismatch, resolved by relicensing (route a, 2026-12-13).** The 13 Solidity files that import eth-infinitism's GPL-3.0 code, directly or through `SchemeBench.sol`, now carry `GPL-3.0-or-later` (computed by following imports transitively). `LICENSE-GPL-3.0` was added, `LICENSE` (MIT) covers the rest, and `LICENSING.md` explains the split. No code changed: the gate was re-run and the gas numbers are identical.
-- [x] **F-1 handled per Rashed's decision (2026-12-13):** reported upstream as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test, opened from Rashed's account). The F-1 files stay in the repo and link the PR. **Until #46 is merged, the ML-DSA verifiers (`ZKNOX_dilithium`, `ZKNOX_ethdilithium`) must stay off every PQDelegate7702 allow-list.** No comments on the PR from this side.
+- [x] **F-1 handled (2026-12-13):** reported upstream as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test, opened by the repository author). The F-1 files stay in the repo and link the PR. **Until #46 is merged, the ML-DSA verifiers (`ZKNOX_dilithium`, `ZKNOX_ethdilithium`) must stay off every PQDelegate7702 allow-list.** No comments on the PR from this side.
 - [x] **Blind review 3 done: GO** (`bench/BLIND_REVIEW_3.md`). L-1 fixed (allow-list re-checked on every UserOp; D16; mutant DM22 caught). The pre-public items (I-1 to I-5: README notes, NatSpec cleanup, PQAccount marked bench-only) are handled.
 
 ## History and secrets
@@ -16,7 +16,7 @@ Rashed flips the repo to public only when **every** box below is ticked. Status 
 
 ## Internal-process wording (decide: keep, or reword)
 
-Mentions of "manager" or "Rashed's call" remain in `METHOD.md`, `SURVEY.md`, `bench/BLIND_REVIEW_1.md`, `bench/BLIND_REVIEW_2.md`, `bench/ERC7562.md`, `bench/MUTANTS.md`, `bench/RESULTS.md` and `demo/DESIGN.md`. F-1 is now public (#46), so the F-1 mentions are fine as they are. None of these is a secret, but they read as internal notes; decide whether to keep or reword them.
+- [x] Internal-process wording (mentions of "the manager", "ask first", personal decision phrasing) was reworded to plain status in METHOD, SURVEY, ERC7562, FINDINGS, F1_UPSTREAM and demo/DESIGN (2026-12-13). The blind reviews are unchanged: they address "the author".
 
 ## Content
 

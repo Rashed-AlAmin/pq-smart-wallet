@@ -18,7 +18,7 @@ What does it cost **on Ethereum today, with no new precompiles**, for a smart ac
 | `ethdilithium` | ML-DSA, Keccak-based variant | ZKNoxHQ/ETHDILITHIUM | MIT | measured |
 | `shrincs` | hash-based (SPHINCS-family) | ZKNoxHQ/ethshrincs | MIT (repo metadata) | **not measured in v1** |
 
-**WOTS+: future work.** On 2026-12-13 no permissively licensed Solidity WOTS+ verifier was found. QVault and quip `hashsigs-solidity` are both AGPL-3.0. We do not write our own (decision by the manager). `shrincs` is the hash-based row instead.
+**WOTS+: future work.** On 2026-12-13 no permissively licensed Solidity WOTS+ verifier was found. QVault and quip `hashsigs-solidity` are both AGPL-3.0. We do not write our own (the project adds no new cryptography). `shrincs` is the hash-based row instead.
 
 Pinned commits, as seen 2026-12-13 by `git ls-remote` (the lockfile `bench/pins.toml` is the source of truth once it exists):
 
@@ -87,9 +87,9 @@ The delegate the EOA points to via EIP-7702 holds `pqPubKey` in namespaced stora
 ## 7. Run phases (gated)
 
 0. *(now)* Design and scaffold. No builds.
-1. When the manager clears RAM: `foundryup` prebuilt only, pin the versions, compile **one** scheme at a time, run the correctness gate.
+1. Toolchain: `foundryup` prebuilt only, pinned versions; compile **one** scheme at a time and run the correctness gate (the machine had 7 GB RAM).
 2. Full gas table (local, no network).
-3. Sepolia demo, which needs a faucet wallet and an RPC key. **Ask the manager first.**
+3. Sepolia demo: built as a free, read-only `eth_call` path (no faucet, wallet or RPC key). Deploying our own contracts on Sepolia: not done in v1.
 
 ## 8. Credit
 

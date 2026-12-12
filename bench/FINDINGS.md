@@ -1,6 +1,6 @@
 # Findings from PQ-Bench runs
 
-Findings about upstream code. Status: F-1 **reported upstream on 2026-12-13** as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test), with Rashed's approval.
+Findings about upstream code. Status: F-1 **reported upstream on 2026-12-13** as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test).
 
 ## F-1: ZKNox ML-DSA verifiers accept non-canonical key encodings (gate case G7)
 
