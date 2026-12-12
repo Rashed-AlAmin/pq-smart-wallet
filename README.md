@@ -15,7 +15,7 @@ This repo answers that in three parts:
 
 ## Why this exists
 
-My research paper ⟨TBD: title + link when public⟩ measures how deeply Ethereum and other blockchain clients are wired to today's quantum-breakable signature schemes. It finds that looking only for signature calls misses most of what real quantum-safe prototypes had to change. That is the *off-chain* side of the migration problem. This repo looks at the *on-chain* side: published gas figures for the same post-quantum scheme differ by up to ~9× between sources (ML-DSA: 0.93M to 8.39M gas, as reported) (see [SURVEY.md](SURVEY.md)), because they use different branches, encodings and gas accounting. You can't plan a migration on numbers that don't agree. So: **measure fairly first, then ship the smallest honest fix.**
+My research paper ⟨TBD: title + link when public⟩ measures how deeply Ethereum and other blockchain clients are wired to today's quantum-breakable signature schemes. It finds that looking only for signature calls misses much of what real quantum-safe prototypes had to change. That is the *off-chain* side of the migration problem. This repo looks at the *on-chain* side: published gas figures for the same post-quantum scheme differ by up to ~9× between sources (ML-DSA: 0.93M to 8.39M gas, as reported) (see [SURVEY.md](SURVEY.md)), because they use different branches, encodings and gas accounting. You can't plan a migration on numbers that don't agree. So: **measure fairly first, then ship the smallest honest fix.**
 
 ## Results
 
