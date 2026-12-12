@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {Test} from "forge-std/Test.sol";
+import {PQDelegate7702} from "../../contracts/PQDelegate7702.sol";
+import {IPQVerifier} from "../src/IPQVerifier.sol";
+import {ZKNOX_ethfalcon} from "ETHFALCON/ZKNOX_ethfalcon.sol";
+import {EntryPoint} from "account-abstraction/core/EntryPoint.sol";
+import {IEntryPoint} from "account-abstraction/interfaces/IEntryPoint.sol";
+import {PackedUserOperation} from "account-abstraction/interfaces/PackedUserOperation.sol";
+
+contract Dummy {
+    function hello() external pure returns (uint256) {
+        return 42;
+    }
+}
+
+/// Gate cases D1-D7 (bench/GATE.md) for PQDelegate7702, with ETHFALCON as the PQ scheme (gate-clean row).
+/// FOUNDRY_PROFILE=bench forge test --match-contract Delegate7702Test -j 1
+contract Delegate7702Test is Test {
+    uint256 internal constant EOA_SK = uint256(keccak256("PQ-BENCH/v1/delegate/eoa"));
+    address payable internal constant RECIPIENT = payable(address(0xBEEF));
+    address payable internal constant BUNDLER = payable(address(0xB0B));
+
+    EntryPoint internal ep;
+    ZKNOX_ethfalcon internal v;
+    PQDelegate7702 internal impl;
+    address payable internal eoa;
+    PQDelegate7702 internal acct; // the EOA, viewed through the delegate ABI
+    bytes internal pqKey; // SSTORE2 pointer for ETHFALCON test key 0
+    bytes internal otherPqKey; // key 1
+
+    function _ffi(string memory cmd, uint256 i, bytes32 d, bool withDigest) internal returns (bytes memory) {
+        string[] memory a = new string[](withDigest ? 7 : 6);
+        a[0] = ".venv/bin/python";
+        a[1] = "-I";
+        a[2] = "bench/vectors/falcon_signer.py";
+        a[3] = cmd;
+        a[4] = "ethfalcon";
+        a[5] = vm.toString(i);
+        if (withDigest) a[6] = vm.toString(d);
+        return vm.ffi(a);
+    }
+
+    function _pq(uint256 i, bytes32 d) internal returns (bytes memory) {
+        return _ffi("sign", i, d, true);
+    }
+
+    function _ecdsa(bytes32 d) internal pure returns (bytes memory) {
+        (uint8 vv, bytes32 r, bytes32 s) = vm.sign(EOA_SK, d);
+        return abi.encodePacked(r, s, vv);
+    }
+
+    function setUp() public {
+        ep = new EntryPoint();
+        v = new ZKNOX_ethfalcon();
+        impl = new PQDelegate7702(IEntryPoint(address(ep)));
+        eoa = payable(vm.addr(EOA_SK));
+        vm.signAndAttachDelegation(address(impl), EOA_SK);
+        acct = PQDelegate7702(eoa);
+        vm.deal(eoa, 10 ether);
+        pqKey = v.setKey(_ffi("pk", 0, 0, false));
+        otherPqKey = v.setKey(_ffi("pk", 1, 0, false));
+    }
+
+    function _bind() internal {
+        bytes memory proof = _pq(0, acct.bindDigest(IPQVerifier(address(v)), pqKey));
+        vm.prank(eoa);
+        acct.setPQKey(IPQVerifier(address(v)), pqKey, proof);
+    }
+
+    function _op(bytes memory callData) internal view returns (PackedUserOperation memory op) {
+        op.sender = eoa;
+        op.nonce = ep.getNonce(eoa, 0);
+        op.callData = callData;
+        op.accountGasLimits = bytes32((uint256(5_000_000) << 128) | uint256(200_000));
+        op.preVerificationGas = 100_000;
+        op.gasFees = bytes32((uint256(1 gwei) << 128) | uint256(1 gwei));
+    }
+
+    function _pay() internal pure returns (bytes memory) {
+        return abi.encodeCall(PQDelegate7702.execute, (RECIPIENT, 1, ""));
+    }
+
+    /// kind: 0 = ECDSA+PQ, 1 = ECDSA only, 2 = PQ only, 3 = ECDSA + PQ by the wrong key
+    function _sign(PackedUserOperation memory op, uint8 kind) internal returns (PackedUserOperation memory) {
+        bytes32 h = ep.getUserOpHash(op);
+        bytes memory e = kind == 2 ? bytes("") : _ecdsa(h);
+        bytes memory p = kind == 1 ? bytes("") : _pq(kind == 3 ? 1 : 0, h);
+        op.signature = abi.encode(e, p);
+        return op;
+    }
+
+    function _handle(PackedUserOperation memory op) internal {
+        PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+        ops[0] = op;
+        vm.prank(BUNDLER, BUNDLER);
+        ep.handleOps(ops, BUNDLER);
+    }
+
+    function _vd(PackedUserOperation memory op) internal returns (uint256 r) {
+        bytes32 h = ep.getUserOpHash(op);
+        vm.prank(address(ep));
+        r = acct.validateUserOp(op, h, 0);
+    }
+
+    function _toPQOnly() internal {
+        _bind();
+        _handle(_sign(_op(abi.encodeCall(PQDelegate7702.enablePQOnly, ())), 0));
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.PQ_ONLY), "setup: killswitch did not flip");
+    }
+
+    // ---- storage layout ----
+    function test_D0_erc7201Slot() public {
+        _bind();
+        bytes32 slot = keccak256(abi.encode(uint256(keccak256("pqwallet.delegate.v1")) - 1)) & ~bytes32(uint256(0xff));
+        uint256 w = uint256(vm.load(eoa, slot));
+        assertEq(uint8(w), uint8(PQDelegate7702.Mode.HYBRID), "D0 mode not at the ERC-7201 slot");
+        assertEq(address(uint160(w >> 8)), address(v), "D0 verifier not packed after mode");
+    }
+
+    // ---- D1: binding the PQ key ----
+    function test_D1_setPQKeyNeedsProof() public {
+        IPQVerifier iv = IPQVerifier(address(v));
+        bytes memory wrongDigestProof = _pq(0, keccak256("not the bind digest"));
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.BadProof.selector);
+        acct.setPQKey(iv, pqKey, wrongDigestProof);
+
+        // proof by a different PQ key than the one being bound
+        bytes memory otherKeyProof = _pq(1, acct.bindDigest(iv, pqKey));
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.BadProof.selector);
+        acct.setPQKey(iv, pqKey, otherKeyProof);
+
+        // valid proof, but the caller is not the EOA itself
+        bytes memory good = _pq(0, acct.bindDigest(iv, pqKey));
+        vm.prank(address(0xBAD));
+        vm.expectRevert(PQDelegate7702.NotSelf.selector);
+        acct.setPQKey(iv, pqKey, good);
+
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.UNSET), "D1 mode changed after failed binds");
+    }
+
+    function test_D1_proofDoesNotReplayAcrossAccounts() public {
+        // a proof made for ANOTHER account's bindDigest must fail here
+        uint256 sk2 = uint256(keccak256("PQ-BENCH/v1/delegate/eoa-2"));
+        address payable eoa2 = payable(vm.addr(sk2));
+        vm.signAndAttachDelegation(address(impl), sk2);
+        bytes memory proofForEoa2 = _pq(0, PQDelegate7702(eoa2).bindDigest(IPQVerifier(address(v)), pqKey));
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.BadProof.selector);
+        acct.setPQKey(IPQVerifier(address(v)), pqKey, proofForEoa2);
+    }
+
+    // ---- D2 / D3: HYBRID ----
+    function test_D2_hybridRejectsSingleFactor() public {
+        _bind();
+        assertEq(_vd(_sign(_op(_pay()), 1)), 1, "D2 ECDSA-only validated in HYBRID");
+        assertEq(_vd(_sign(_op(_pay()), 2)), 1, "D2 PQ-only validated in HYBRID");
+        assertEq(_vd(_sign(_op(_pay()), 3)), 1, "D2 wrong PQ key validated in HYBRID");
+        PackedUserOperation memory op = _sign(_op(_pay()), 1);
+        vm.expectRevert(abi.encodeWithSelector(IEntryPoint.FailedOp.selector, 0, "AA24 signature error"));
+        _handle(op);
+        // direct ECDSA-authorised call (EOA's own tx) to execute is not allowed either
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.NotEntryPoint.selector);
+        acct.execute(RECIPIENT, 1, "");
+    }
+
+    function test_D3_hybridBothFactorsExecutes() public {
+        _bind();
+        uint256 before = RECIPIENT.balance;
+        _handle(_sign(_op(_pay()), 0));
+        assertEq(RECIPIENT.balance, before + 1, "D3 hybrid op did not execute");
+    }
+
+    function test_D3_unsetRejectsEverything() public {
+        assertEq(_vd(_sign(_op(_pay()), 0)), 1, "D3 UNSET account validated an op");
+    }
+
+    function test_D3_malformedSignatureReturnsOne() public {
+        _bind();
+        PackedUserOperation memory op = _op(_pay());
+        op.signature = hex"deadbeef";
+        assertEq(_vd(op), 1, "garbage signature did not return SIG_VALIDATION_FAILED");
+        op.signature = "";
+        assertEq(_vd(op), 1, "empty signature did not return SIG_VALIDATION_FAILED");
+    }
+
+    // ---- D4 / D5: PQ_ONLY ----
+    function test_D4_pqOnlyRejectsECDSA() public {
+        _toPQOnly();
+        assertEq(_vd(_sign(_op(_pay()), 1)), 1, "D4 ECDSA-only validated in PQ_ONLY");
+        assertEq(_vd(_sign(_op(_pay()), 3)), 1, "D4 ECDSA + wrong PQ key validated in PQ_ONLY");
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.NotEntryPoint.selector);
+        acct.execute(RECIPIENT, 1, "");
+        uint256 before = RECIPIENT.balance;
+        _handle(_sign(_op(_pay()), 2));
+        assertEq(RECIPIENT.balance, before + 1, "D4 PQ-only op did not execute in PQ_ONLY");
+    }
+
+    function test_D5_killswitchIsOneWay() public {
+        _toPQOnly();
+        // the EOA key alone cannot re-bind or reset
+        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        vm.prank(eoa);
+        vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.WrongMode.selector, PQDelegate7702.Mode.PQ_ONLY));
+        acct.setPQKey(IPQVerifier(address(v)), otherPqKey, proof);
+        vm.prank(eoa);
+        vm.expectRevert(PQDelegate7702.NotEntryPoint.selector);
+        acct.enablePQOnly();
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.PQ_ONLY), "D5 mode changed");
+        assertEq(acct.pqKey(), pqKey, "D5 key changed");
+    }
+
+    function test_D5_hybridKeyCannotBeRotatedByECDSA() public {
+        _bind();
+        bytes memory proof = _pq(1, acct.bindDigest(IPQVerifier(address(v)), otherPqKey));
+        vm.prank(eoa);
+        vm.expectRevert(abi.encodeWithSelector(PQDelegate7702.WrongMode.selector, PQDelegate7702.Mode.HYBRID));
+        acct.setPQKey(IPQVerifier(address(v)), otherPqKey, proof);
+    }
+
+    // ---- D6: storage survives re-delegation ----
+    function test_D6_redelegationKeepsState() public {
+        _toPQOnly();
+        Dummy d = new Dummy();
+        vm.signAndAttachDelegation(address(d), EOA_SK);
+        assertEq(Dummy(eoa).hello(), 42, "D6 setup: dummy not attached");
+        vm.signAndAttachDelegation(address(impl), EOA_SK);
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.PQ_ONLY), "D6 mode lost");
+        assertEq(acct.pqKey(), pqKey, "D6 key lost");
+    }
+
+    // ---- D7: the documented protocol limit, asserted so the README sentence cannot go stale ----
+    function test_D7_ecdsaKeyStillBypassesAfterKillswitch() public {
+        _toPQOnly();
+        // (a) a plain value transfer authorised only by the EOA key still works
+        uint256 before = RECIPIENT.balance;
+        vm.prank(eoa);
+        (bool ok,) = RECIPIENT.call{value: 1}("");
+        assertTrue(ok, "D7a plain transfer from the EOA failed");
+        assertEq(RECIPIENT.balance, before + 1, "D7a balance");
+        // (b) the EOA key can sign a new delegation, replacing this contract entirely
+        Dummy d = new Dummy();
+        vm.signAndAttachDelegation(address(d), EOA_SK);
+        assertEq(Dummy(eoa).hello(), 42, "D7b re-delegation by the EOA key failed");
+    }
+
+    // ---- gas ----
+    function test_gas_delegate() public {
+        _bind();
+        PackedUserOperation memory op = _sign(_op(_pay()), 0);
+        bytes32 h = ep.getUserOpHash(op);
+        vm.prank(address(ep));
+        uint256 g0 = gasleft();
+        acct.validateUserOp(op, h, 0);
+        uint256 hybrid = g0 - gasleft();
+
+        _handle(_sign(_op(abi.encodeCall(PQDelegate7702.enablePQOnly, ())), 0));
+        op = _sign(_op(_pay()), 2);
+        h = ep.getUserOpHash(op);
+        vm.prank(address(ep));
+        g0 = gasleft();
+        acct.validateUserOp(op, h, 0);
+        uint256 pqOnly = g0 - gasleft();
+
+        string memory k = "delegate7702";
+        vm.serializeString(k, "pq_scheme", "ethfalcon");
+        vm.serializeUint(k, "validate_userop_cold_hybrid", hybrid);
+        string memory j = vm.serializeUint(k, "validate_userop_cold_pq_only", pqOnly);
+        vm.writeJson(j, "./bench/report/raw/delegate7702.json");
+    }
+}
