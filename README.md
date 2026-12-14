@@ -57,7 +57,7 @@ The headline table uses upstream **main** branches. Faster experimental branches
 - **No in-contract recovery.** If the PQ key is lost, the only way out is the old EOA key re-delegating, which is the same EIP-7702 limit as above.
 - **Bundler compatibility is only partly checked.** Storage and code-access rules are measured, and banned opcodes are scanned statically, but a full ERC-7562 tracer run is still to do (see [bench/ERC7562.md](bench/ERC7562.md)).
 - **Demo variants.** The browser signs live with **NIST ML-DSA-44** only. ETHFALCON/ETHDilithium appear as **pre-signed test vectors** (made offline with the upstream signer), clearly labelled, because no browser signer exists for those Keccak-based variants.
-- **Demo verifiers are not ours.** Until we deploy our own, the demo calls verifier contracts deployed on Sepolia by ZKNox / EF Kohaku. The page names each address and its source.
+- **Demo verifiers are not ours.** The demo runs ZKNox's verifier code, compiled from the pinned submodules, on a Sepolia node through an `eth_call` state override: nothing is deployed and no transaction is sent. It also checks one verifier that EF Kohaku deployed on Sepolia, as a second witness. The page names each source.
 - **Local gas ≠ every chain.** Numbers are measured under `prague` rules on a local EVM. L2s and future forks (e.g. an NTT precompile, [EIP-7885](https://eips.ethereum.org/EIPS/eip-7885)) will change them.
 
 ## Reproduce
