@@ -15,9 +15,9 @@ This repo answers that in three parts:
 3. **Demo page.** Sign with a post-quantum key in your browser, verify it on Sepolia for free, flip one bit and watch it fail, and compare the gas with ECDSA. It is hosted on GitHub Pages (link above) or runs locally (see Reproduce); design and test notes are in [demo/DESIGN.md](demo/DESIGN.md).
 
 <p>
-  <img src="docs/img/demo-1-sign.jpg" alt="Demo: ML-DSA-44 key generated and message signed in the browser" width="32%">
-  <img src="docs/img/demo-2-verify.jpg" alt="Demo: signature verified on a Sepolia node via eth_call override, 8.3M gas versus 4,331 for ECDSA" width="32%">
-  <img src="docs/img/demo-3-compare.jpg" alt="Demo: gas of every scheme next to ECDSA, plus the live call" width="32%">
+  <img src="docs/img/demo-1-sign.jpg" alt="Demo step 1: a fresh ML-DSA-44 key is generated in the browser" width="32%">
+  <img src="docs/img/demo-2-verify.jpg" alt="Demo steps 2 and 3: message signed, then verified on a Sepolia node via eth_call override" width="32%">
+  <img src="docs/img/demo-3-compare.jpg" alt="Demo: verify gas of each post-quantum scheme next to ECDSA" width="32%">
 </p>
 
 ## Why this exists
