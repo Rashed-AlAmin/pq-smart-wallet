@@ -26,7 +26,7 @@ Pinned commits, as seen 2026-12-13 by `git ls-remote` (the lockfile `bench/pins.
 |---|---|---|
 | ZKNoxHQ/ETHFALCON | HEAD (main) | `16df086603d3eba46ca2136a52cafec2b4f99c09` |
 | ZKNoxHQ/ETHFALCON | exp/pq-verifier-gas | `e531f679ac7da5c91001e76048b56896925d3cbf` |
-| ZKNoxHQ/ETHDILITHIUM | HEAD (main) | `06f38c10ba9df2146a9196a1bb7195de3990a2f3` |
+| ZKNoxHQ/ETHDILITHIUM | main, with the F-1 fix ([#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46)) | `f04d3ed5d9271a3bd4d62fd5e25e38116abc07c3` (was `06f38c1` until 2026-12-14) |
 | ZKNoxHQ/ETHDILITHIUM | perf/dot-kernels | `ec2f7e61c1f130da920994ff344a7d5c14a79469` |
 | ZKNoxHQ/ethshrincs | HEAD (not used in v1) | `f54588265114e5918b48938ddc286a9395ed5284` |
 | ethereum/kohaku | HEAD (reference only, not imported) | `80ab3b587178514f931dc367f341c73da928410b` |

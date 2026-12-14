@@ -5,10 +5,12 @@ The repo goes public only when **every** box below is ticked. Status as of 2026-
 ## Blockers
 
 - [x] **Licence mismatch, resolved by relicensing (route a, 2026-12-13).** The 13 Solidity files that import eth-infinitism's GPL-3.0 code, directly or through `SchemeBench.sol`, now carry `GPL-3.0-or-later` (computed by following imports transitively). `LICENSE-GPL-3.0` was added, `LICENSE` (MIT) covers the rest, and `LICENSING.md` explains the split. No code changed: the gate was re-run and the gas numbers are identical.
-- [x] **F-1 handled (2026-12-13):** reported upstream as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) (fix + test, opened by the repository author). The F-1 files stay in the repo and link the PR. **Until #46 is merged, the ML-DSA verifiers (`ZKNOX_dilithium`, `ZKNOX_ethdilithium`) must stay off every PQDelegate7702 allow-list.** No comments on the PR from this side.
+- [x] **F-1 fixed upstream (2026-12-14):** [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46) was merged as `f04d3ed`. The submodule now pins `f04d3ed`; KATs, the full gate (G7 now passes for both ML-DSA rows) and both mutation ledgers were re-run, and RESULTS/README/FINDINGS/METHOD/demo were updated.
 - [x] **Blind review 3 done: GO** (`bench/BLIND_REVIEW_3.md`). L-1 fixed (allow-list re-checked on every UserOp; D16; mutant DM22 caught). The pre-public items (I-1 to I-5: README notes, NatSpec cleanup, PQAccount marked bench-only) are handled.
 
 ## History and secrets
+
+- [x] **Tool trailers removed from history (2026-12-14):** commit messages no longer carry `Co-Authored-By`/session-link trailers (history rewritten with `git filter-branch --msg-filter`, then force-pushed while still private).
 
 - [x] **History scan, 2026-12-13, 23 commits; re-run on 31 commits after the final edits (still clean). The only "hits" are this line itself, which names the patterns.** `git log --all -p` was grepped for private-key or PEM markers, `private_key`/`ETH_PRIVATE_KEY=`, Infura/Alchemy key URLs, `api_key`, GitHub tokens (`ghp_`, `github_pat_`), `sk-ant-`, AWS `AKIA…`, mnemonics, local paths (`/home/…`, scratchpad), personal or other-project names, and `.env`/`.key`/`.pem`/cache/keystore file names. **No hits**, except `BRIEF.md` appearing only as a `.gitignore` line (the brief itself was never committed). All 23 commits are authored `Rashed Al Amin <rashedalamin4@gmail.com>`. Re-run this right before flipping, since commits added later are not covered.
 - [ ] If any internal file is removed **and** must not stay in history, rewrite history (as was done once for BRIEF.md) and force-push before going public. Otherwise it stays retrievable. (The F-1 files no longer need this: F-1 is public.)

@@ -1,6 +1,6 @@
-# F-1 upstream package: FILED
+# F-1 upstream package: MERGED
 
-**Status: filed on 2026-12-13 as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46)** (opened by the repository author with the patch and test below). The notes below are the pre-filing verification.
+**Status: filed on 2026-12-13 as [ZKNoxHQ/ETHDILITHIUM#46](https://github.com/ZKNoxHQ/ETHDILITHIUM/pull/46)** (opened by the repository author with the patch and test below) and **squash-merged by the maintainers as `f04d3ed`** (authorship kept; they re-checked that the test fails without the fix). The notes below are the pre-filing verification.
 
 Read-only verification, 2026-12-13:
 - **Still present at upstream HEAD.** ETHDILITHIUM `main` HEAD = `06f38c1` = our pin. Measured: the new test fails on HEAD in upstream's own setup (their foundry.toml: solc 0.8.30, osaka, 10,000 runs). `pk||0x00` returns the magic value for both ML-DSA and ETHDilithium.

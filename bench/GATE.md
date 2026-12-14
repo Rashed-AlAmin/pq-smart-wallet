@@ -46,6 +46,7 @@ Every case calls the scheme through its adapter, `verify(bytes pk, bytes32 diges
 | D1 | MUST | `setPQKey` without a valid PQ proof-of-possession sig | revert |
 | D2 | MUST | HYBRID mode: ECDSA-only authorisation through the delegate | rejected |
 | D3 | MUST | HYBRID mode: ECDSA + PQ both valid | executes |
+| D3 (UNSET) | MUST | UNSET mode, fresh or with a leftover listed verifier in storage: ECDSA-only and hybrid ops | both rejected (2026-12-14, catches DM9) |
 | D4 | MUST | after the killswitch (`PQ_ONLY`): an ECDSA-authorised call through the delegate | rejected |
 | D5 | MUST | the killswitch cannot be undone by ECDSA alone | revert |
 | D6 | MUST | storage is in the ERC-7201 namespace; re-delegating to a dummy contract and back leaves the PQ key intact | key unchanged |

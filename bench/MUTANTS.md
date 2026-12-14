@@ -65,6 +65,8 @@ After blind review 2 (allow-list, delegated-EOA reject, epoch and tags), with th
 | DM20 | epoch never incremented | D15 |
 | DM21 | rotation uses the bind tag | D15 (bind-tag proof case) |
 
-**20/20 delegate mutants caught.** After blind review 3: **DM22**, which drops the allow-list re-check in `_validate`, is caught by both D16 cases. **21/21 caught** on the final contract. The final run includes DM1–DM16 re-pointed at the current code (DM2 and DM6 now target `proofDigest`).
+**20/20 delegate mutants caught.** After blind review 3: **DM22**, which drops the allow-list re-check in `_validate`, is caught by both D16 cases. The final run includes DM1–DM16 re-pointed at the current code (DM2 and DM6 now target `proofDigest`).
+
+**Correction (2026-12-14):** re-running the ledger after the ETHDILITHIUM bump showed **DM9 NOT CAUGHT** (20/21). Since blind review 3, `_validate` runs the allow-list re-check before the mode branch, so in a fresh UNSET account (no verifier, zero code hash, never listed) the mutated code still fails, and D3 could not tell it apart. The mutant does change behaviour when UNSET storage still holds a listed verifier (for example, left by an earlier delegate). New case `D3_unsetWithLeftoverBindingRejectsEverything` covers that: it passes on the real contract and catches DM9. **21/21 caught** again; the contract itself was not changed.
 
 Caveat: these mutants were written by the same author as the contract and the tests, so they share that author's blind spots. Blind reviews 1 and 2 (bench/BLIND_REVIEW_{1,2}.md) were independent. Another blind review is planned before go-public.

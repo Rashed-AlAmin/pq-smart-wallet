@@ -184,6 +184,17 @@ contract Delegate7702Test is Test {
         assertEq(_vd(_sign(_op(_pay()), 1)), 1, "D3 UNSET account validated an ECDSA-only op");
     }
 
+    function test_D3_unsetWithLeftoverBindingRejectsEverything() public {
+        // UNSET must reject even when storage still holds an allow-listed verifier (e.g. left by an earlier delegate)
+        _bind();
+        bytes32 slot = keccak256(abi.encode(uint256(keccak256("pqwallet.delegate.v1")) - 1)) & ~bytes32(uint256(0xff));
+        vm.store(eoa, slot, bytes32(uint256(vm.load(eoa, slot)) & ~uint256(0xff)));
+        assertEq(uint8(acct.mode()), uint8(PQDelegate7702.Mode.UNSET), "D3 setup: mode not UNSET");
+        assertTrue(acct.isAllowedVerifierCodeHash(address(acct.pqVerifier()).codehash), "D3 setup: verifier not listed");
+        assertEq(_vd(_sign(_op(_pay()), 1)), 1, "D3 UNSET (leftover binding) validated an ECDSA-only op");
+        assertEq(_vd(_sign(_op(_pay()), 0)), 1, "D3 UNSET (leftover binding) validated a hybrid op");
+    }
+
     function test_D3_malformedSignatureReturnsOne() public {
         _bind();
         PackedUserOperation memory op = _op(_pay());
