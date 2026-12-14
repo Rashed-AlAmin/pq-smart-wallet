@@ -1,6 +1,6 @@
 # Before this repo goes public
 
-The repo goes public only when **every** box below is ticked. Status as of 2026-12-13 (polish pass).
+The repo goes public only when **every** box below is ticked. Status as of 2026-12-14 (made public).
 
 ## Blockers
 
@@ -27,6 +27,8 @@ The repo goes public only when **every** box below is ticked. Status as of 2026-
 - [x] `bench/report/gate.sh` and `make_table.py` were re-run after the last contract change (gate on `e5496b9`). Repeat this after any future contract change.
 - [x] Every page and README carries "Research demo / not audited / testnet only". The credits cover ZKNox, EF Kohaku (cited only; no licence was detected, and no code is copied), PQKINGS and noble.
 - [x] The "how to reproduce" section was tested from a fresh clone (2026-12-13).
+
+- [x] **Final checks before going public (2026-12-14):** history scan re-run on all commits of `main` after the rewrite: clean. Delegate mutation ledger 21/21. Demo rebuilt at ETHDILITHIUM `f04d3ed` and tested in Chrome against publicnode: live ML-DSA-44 key verified on Sepolia, one-bit tamper rejected.
 
 ## Demo hosting (optional, after public)
 
