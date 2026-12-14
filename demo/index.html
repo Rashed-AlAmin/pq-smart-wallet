@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PQ-Bench Live</title>
+<title>PQ-Bench Live: quantum-safe signatures on Ethereum</title>
 <meta name="description" content="Sign with a post-quantum key and verify it on Sepolia for free. Research demo, not audited, testnet only.">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -33,90 +33,141 @@
 </script>
 </head>
 <body>
-<header>
-  <p class="banner" role="note"><strong>Research demo. Not audited. Testnet only.</strong> Keys made here live in this tab only and are never stored.</p>
-  <h1>PQ-Bench Live</h1>
-  <p class="lede">What does a post-quantum signature cost to check on Ethereum? Sign in your browser, verify on a real Sepolia node for free, flip one bit and watch it fail, and compare the gas with ECDSA.</p>
+<p class="banner" role="note"><strong>Research demo. Not audited. Testnet only.</strong> Keys made here live in this tab only and are never stored.</p>
+
+<header class="hero">
+  <p class="eyebrow">PQ-Bench Live</p>
+  <h1>Ethereum accounts use a signature a future quantum computer could forge.</h1>
+  <p class="hero-sub">Try a quantum-safe one in 30 seconds.</p>
+  <ul class="facts">
+    <li>No wallet or install</li>
+    <li>Free: no transaction is sent</li>
+    <li>Checked by a real Ethereum test-network node</li>
+  </ul>
+  <a class="cta" href="#step1">Start</a>
 </header>
 
 <main>
-  <section id="rpc-section" aria-labelledby="rpc-h">
-    <h2 id="rpc-h">1 · Connection</h2>
-    <div class="row">
-      <label for="rpc">Sepolia RPC</label>
-      <select id="rpc"></select>
-      <input id="rpc-custom" type="url" placeholder="or paste another Sepolia RPC URL" autocomplete="off">
-      <button id="rpc-check" type="button">Check</button>
+  <section id="rpc-section" class="netbar" aria-labelledby="rpc-h">
+    <div class="net-head">
+      <h2 id="rpc-h">Network</h2>
+      <p id="rpc-status" class="status" aria-live="polite">Not checked yet.</p>
     </div>
-    <p id="rpc-status" class="status" aria-live="polite">Not checked yet.</p>
-    <details id="rpc-help" hidden>
+    <details class="net-change">
+      <summary>Change test network (Sepolia RPC)</summary>
+      <div class="row">
+        <label for="rpc">Sepolia RPC</label>
+        <select id="rpc"></select>
+        <input id="rpc-custom" type="url" placeholder="or paste another Sepolia RPC URL" autocomplete="off">
+        <button id="rpc-check" type="button" class="secondary">Check</button>
+      </div>
+    </details>
+    <details id="rpc-help" class="help" hidden>
       <summary>Why this RPC does not work, and which ones do</summary>
-      <p>This demo sends <code>eth_call</code> with a <em>state override</em>: it puts the pinned verifier code and your public key at scratch addresses for the duration of one read-only call. Not every public RPC supports that. These worked when the page was built:</p>
+      <p>This demo sends <code>eth_call</code> with a <em>state override</em>: it puts the pinned verifier code and your public key at scratch addresses for the duration of one read-only call. Not every public RPC supports that. These worked when the page was built (pick one under “Change test network” above):</p>
       <ul id="rpc-list"></ul>
     </details>
   </section>
 
-  <section aria-labelledby="sign-h">
-    <h2 id="sign-h">2 · Sign</h2>
-    <div class="row">
-      <label for="scheme">Scheme</label>
-      <select id="scheme">
-        <option value="live-mldsa-44">ML-DSA-44 (FIPS 204), live key in your browser</option>
-        <option value="mldsa-44">ML-DSA-44, pre-signed test vector</option>
-        <option value="ethdilithium">ETHDilithium (Keccak variant), pre-signed test vector</option>
-        <option value="falcon-512">Falcon-512 (NIST), pre-signed test vector</option>
-        <option value="ethfalcon">ETHFALCON (Keccak variant), pre-signed test vector</option>
-        <option value="ecdsa-k1">ECDSA secp256k1 (baseline), pre-signed test vector</option>
-      </select>
+  <section id="step1" class="step" aria-labelledby="sign-h">
+    <div class="step-head">
+      <span class="step-num" aria-hidden="true">1</span>
+      <div><p class="kicker">Step 1</p><h2 id="sign-h">Create a quantum-safe key</h2></div>
     </div>
+    <p class="step-text live-only">Your browser makes a fresh <strong>ML-DSA-44</strong> key, the new NIST standard (FIPS 204) designed to resist quantum computers.</p>
     <div id="live-box">
       <div class="row">
-        <button id="keygen" type="button">Generate ML-DSA-44 key</button>
-        <span id="key-info" class="mono small"></span>
-      </div>
-      <div class="row">
-        <label for="msg">Message</label>
-        <input id="msg" type="text" value="hello, post-quantum Ethereum" maxlength="200">
+        <button id="keygen" type="button" class="primary">Generate key</button>
+        <span id="key-info" class="out mono small"></span>
       </div>
     </div>
-    <p id="vector-note" class="small" hidden>A pre-signed vector is a fixed message signed offline by the pinned upstream reference signer, used for variants that have no browser signer. The message is <q id="vector-msg"></q>.</p>
+    <p id="vector-note" class="small note" hidden>A pre-signed vector is a fixed message signed offline by the pinned upstream reference signer, used for variants that have no browser signer. The message is <q id="vector-msg"></q>.</p>
+    <details class="more">
+      <summary>Try another signature scheme</summary>
+      <div class="row">
+        <label for="scheme">Scheme</label>
+        <select id="scheme">
+          <option value="live-mldsa-44">ML-DSA-44 (FIPS 204), live key in your browser</option>
+          <option value="mldsa-44">ML-DSA-44, pre-signed test vector</option>
+          <option value="ethdilithium">ETHDilithium (Keccak variant), pre-signed test vector</option>
+          <option value="falcon-512">Falcon-512 (NIST), pre-signed test vector</option>
+          <option value="ethfalcon">ETHFALCON (Keccak variant), pre-signed test vector</option>
+          <option value="ecdsa-k1">ECDSA secp256k1 (baseline), pre-signed test vector</option>
+        </select>
+      </div>
+    </details>
+  </section>
+
+  <section class="step" aria-labelledby="s2-h">
+    <div class="step-head">
+      <span class="step-num" aria-hidden="true">2</span>
+      <div><p class="kicker">Step 2</p><h2 id="s2-h">Sign a message</h2></div>
+    </div>
+    <p class="step-text live-only">Type anything. Your key signs it right here, in your browser.</p>
+    <p class="step-text vector-only">This scheme uses the fixed pre-signed message shown in step 1.</p>
+    <div class="row live-only">
+      <label for="msg">Message</label>
+      <input id="msg" type="text" value="hello, post-quantum Ethereum" maxlength="200">
+    </div>
     <div class="row">
-      <button id="sign" type="button">Sign</button>
-      <span id="sig-info" class="mono small"></span>
+      <button id="sign" type="button" class="primary">Sign</button>
+      <span id="sig-info" class="out mono small"></span>
     </div>
   </section>
 
-  <section aria-labelledby="verify-h">
-    <h2 id="verify-h">3 · Verify on Sepolia (free)</h2>
-    <div class="row">
-      <button id="verify" type="button">Verify</button>
-      <button id="tamper" type="button">Flip one bit and verify</button>
+  <section class="step" aria-labelledby="verify-h">
+    <div class="step-head">
+      <span class="step-num" aria-hidden="true">3</span>
+      <div><p class="kicker">Step 3</p><h2 id="verify-h">Check it on Ethereum (free)</h2></div>
     </div>
+    <p class="step-text">A real node on Sepolia, Ethereum's test network, checks the signature. Then flip one bit and watch it get rejected.</p>
+    <div class="row">
+      <button id="verify" type="button" class="primary">Verify on Sepolia</button>
+      <button id="tamper" type="button" class="secondary">Flip one bit and verify</button>
+    </div>
+    <p class="hint small">Finish steps 1 and 2 first (and wait for the network check above).</p>
     <div id="result" class="result" aria-live="polite"></div>
     <p class="label-honest"><strong>How this runs:</strong> pinned ZKNox code executed by a Sepolia node via eth_call override, not a deployed contract.</p>
   </section>
 
-  <section aria-labelledby="cmp-h">
-    <h2 id="cmp-h">4 · Gas next to ECDSA</h2>
-    <p class="small">Verify-call gas from PQ-Bench (local EVM, median of 10 signatures, cold, net of call overhead), next to your live call measured the same way. Rows come from <code>bench/report/raw/*.json</code>. The full ERC-4337 <code>validateUserOp</code> cost is about 40–90k higher per scheme (see the repo's bench/RESULTS.md).</p>
+  <section class="cost" aria-labelledby="cmp-h">
+    <h2 id="cmp-h">What it costs, next to today's signature</h2>
+    <p class="takeaway">Checking a quantum-safe signature costs about <strong>300–1,900×</strong> the gas of today's ECDSA check (about <strong>30–180×</strong> once the whole account check is counted).</p>
+    <p class="small">Gas is Ethereum's unit of computing cost. Longer bar = more expensive.</p>
     <div id="bars" class="bars"></div>
   </section>
 
-  <section aria-labelledby="wit-h">
-    <h2 id="wit-h">5 · Second witness: a real deployed contract</h2>
+  <section class="how" aria-labelledby="how-h">
+    <h2 id="how-h" class="visually-hidden">How this works</h2>
+    <details>
+      <summary>How this works, and where the numbers come from</summary>
+      <ul>
+        <li>Nothing is deployed and no transaction is sent. The page asks a public Sepolia node to run the pinned verifier code inside one read-only <code>eth_call</code>, using a state override. No wallet or ETH is needed.</li>
+        <li>Verify-call gas from PQ-Bench (local EVM, median of 10 signatures, cold, net of call overhead), next to your live call measured the same way. Rows come from <code>bench/report/raw/*.json</code>. The full ERC-4337 <code>validateUserOp</code> cost is about 40–90k higher per scheme (see the repo's bench/RESULTS.md).</li>
+        <li>The “whole account check” figure (about 30–180×) is the <code>validateUserOp</code> column of the repo's results table, compared with ECDSA measured the same way.</li>
+        <li>The signing library (noble-post-quantum) loads from jsdelivr at exact versions with SHA-384 integrity hashes. The page checks keccak256 of every bytecode it injects before each call.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="witness" aria-labelledby="wit-h">
+    <h2 id="wit-h">Second witness: a real deployed contract</h2>
     <p>The same ETHFALCON test vector, sent to ZKNox's verifier as <strong>deployed on Sepolia for the EF Kohaku project</strong>. <span class="tag">theirs, older build (Feb 2026, pre-audit)</span></p>
-    <div class="row"><button id="witness" type="button">Check with the deployed contract</button></div>
+    <div class="row"><button id="witness" type="button" class="secondary">Check with the deployed contract</button></div>
     <div id="witness-result" class="result" aria-live="polite"></div>
   </section>
 
-  <section aria-labelledby="vy-h">
-    <h2 id="vy-h">Verify this yourself</h2>
-    <div id="verify-yourself" class="vy"></div>
+  <section class="vy-section" aria-labelledby="vy-h">
+    <details>
+      <summary><h2 id="vy-h">Verify this yourself</h2></summary>
+      <div id="verify-yourself" class="vy"></div>
+    </details>
   </section>
 </main>
 
 <footer>
   <p><strong>Research demo, not audited. Testnet only.</strong> No transaction is ever sent, and no wallet or ETH is needed.</p>
+  <p>Source, method and full results: <a href="https://github.com/Rashed-AlAmin/pq-smart-wallet">github.com/Rashed-AlAmin/pq-smart-wallet</a>.</p>
   <p>Credits: post-quantum verifiers by <a href="https://github.com/ZKNoxHQ">ZKNox</a> (MIT). The hybrid account design is inspired by the Ethereum Foundation's <a href="https://github.com/ethereum/kohaku/tree/master/packages/pq-account">Kohaku pq-account</a>. In-browser ML-DSA comes from <a href="https://github.com/paulmillr/noble-post-quantum">noble-post-quantum</a> (MIT), and the ML-DSA key expansion from ZKNox's MIT JS helper.</p>
 </footer>
 <script type="module" src="app.js"></script>
