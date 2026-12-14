@@ -9,11 +9,11 @@
   "scheme": "ethdilithium",
   "setup_gas_per_key": 4847770,
   "sig_bytes": 2420,
-  "validate_userop_cold_max": 4917068,
-  "validate_userop_cold_median": 4914265,
-  "validate_userop_cold_min": 4907527,
-  "verify_exec_cold_max": 4843413,
-  "verify_exec_cold_median": 4837479,
-  "verify_exec_cold_min": 4833755,
-  "verify_exec_warm_median": 4834979
+  "validate_userop_cold_max": 4917091,
+  "validate_userop_cold_median": 4914288,
+  "validate_userop_cold_min": 4907550,
+  "verify_exec_cold_max": 4843436,
+  "verify_exec_cold_median": 4837502,
+  "verify_exec_cold_min": 4833778,
+  "verify_exec_warm_median": 4835002
 }

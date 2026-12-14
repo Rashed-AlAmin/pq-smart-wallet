@@ -1,6 +1,6 @@
 {
- "commit": "e5496b91e2c694a43e315ccb426f1da1a15708ab",
- "date": "2026-12-13",
+ "commit": "2c3e32182608a764ddb7038d5eb4bc95365e7ecc",
+ "date": "2026-12-14",
  "forge": "forge Version: 1.10.1",
  "suites": {
   "AccessProbe": {
@@ -11,9 +11,9 @@
   },
   "Delegate7702Test": {
    "failed": [],
-   "passed": 27,
+   "passed": 28,
    "skipped": [],
-   "total": 27
+   "total": 28
   },
   "ECDSAk1Bench": {
    "failed": [],
@@ -24,10 +24,8 @@
    "total": 17
   },
   "ETHDilithiumBench": {
-   "failed": [
-    "test_G7_malformedPk"
-   ],
-   "passed": 16,
+   "failed": [],
+   "passed": 17,
    "skipped": [],
    "total": 17
   },
@@ -50,10 +48,8 @@
    "total": 18
   },
   "MLDSA44Bench": {
-   "failed": [
-    "test_G7_malformedPk"
-   ],
-   "passed": 16,
+   "failed": [],
+   "passed": 17,
    "skipped": [],
    "total": 17
   }

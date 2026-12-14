@@ -9,11 +9,11 @@
   "scheme": "mldsa-44",
   "setup_gas_per_key": 4848082,
   "sig_bytes": 2420,
-  "validate_userop_cold_max": 8518268,
-  "validate_userop_cold_median": 8342049,
-  "validate_userop_cold_min": 8283238,
-  "verify_exec_cold_max": 8327873,
-  "verify_exec_cold_median": 8252688,
-  "verify_exec_cold_min": 8208966,
-  "verify_exec_warm_median": 8250188
+  "validate_userop_cold_max": 8518291,
+  "validate_userop_cold_median": 8342072,
+  "validate_userop_cold_min": 8283261,
+  "verify_exec_cold_max": 8327896,
+  "verify_exec_cold_median": 8252711,
+  "verify_exec_cold_min": 8208989,
+  "verify_exec_warm_median": 8250211
 }
