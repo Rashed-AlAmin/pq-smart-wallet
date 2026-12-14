@@ -32,4 +32,4 @@ The repo goes public only when **every** box below is ticked. Status as of 2026-
 
 ## Demo hosting (optional, after public)
 
-- [ ] GitHub Pages from `/demo`. Before enabling it, re-check that the three listed Sepolia RPCs still support state overrides and CORS, and rebuild `demo/assets/bundle.json` if any contract or vector changed.
+- [x] GitHub Pages from `/demo`. Before enabling it, re-check that the three listed Sepolia RPCs still support state overrides and CORS, and rebuild `demo/assets/bundle.json` if any contract or vector changed. Done 2026-12-14: all three RPCs re-checked (Sepolia, override, CORS); no contract or vector changed, so no rebuild. Live at https://rashed-alamin.github.io/pq-smart-wallet/ via `.github/workflows/pages.yml`.

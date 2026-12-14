@@ -23,7 +23,7 @@ Status: plan only. Nothing built. One static `index.html` plus ES modules loaded
 - One HTML file + `demo.js` + `style.css`, all under ~50 KB of our own code. Libraries come from jsdelivr at exact versions with `integrity=` SRI.
 - Works on a phone (single column). Light and dark themes.
 - Footer on every view: "Research demo, not audited. Testnet only." plus credits (ZKNox, Kohaku, noble).
-- Hosting: GitHub Pages from `/demo` is possible once the repo is public; not enabled in v1.
+- Hosting: GitHub Pages from `/demo`, enabled 2026-12-14 (see below).
 
 ## Not in scope
 
@@ -41,3 +41,10 @@ Mainnet, real funds, storing keys (no localStorage for secret keys), custom cryp
 
 Tested 2026-12-13 in Chrome against publicnode: 5 pre-signed vectors × 3 runs, all valid with stable gas, and every bit-flip rejected. Live ML-DSA-44: valid ×3, tamper rejected. Kohaku witness accepts. Wrong-chain and HTTP-error RPCs each show their reason and the help list, and verify stays disabled (observed). The unreachable-host case was run, but its output was cut off and not inspected.
 Rebuild assets: `.venv/bin/python -I demo/build_assets.py <dir with extracted @noble npm packages>`
+
+## Hosting and layout (2026-12-14)
+
+- **Live at https://rashed-alamin.github.io/pq-smart-wallet/**, deployed by `.github/workflows/pages.yml` (uploads `demo/` as-is on every push to `main` that touches `demo/**`, or by hand). No build step.
+- Before enabling, the three listed RPCs were re-checked from the command line: chain id Sepolia, state-override probe returns `0x42`, and CORS preflight from the Pages origin allowed (`*`). No contract or vector changed since the bundle build, so `bundle.json` was not rebuilt.
+- **Layout only, no change to `app.js`, `bundle.json` or the import map.** Plain-language hero, the flow shown as Step 1 (key), Step 2 (sign), Step 3 (verify, then flip one bit), large green/red verdicts, a one-line gas takeaway above the bars, and the method notes moved into a "How this works" section. The network picker is folded under "Change test network"; its help list still opens on failure.
+- The takeaway gives two ranges because they measure different things: about 300–1,900× ECDSA for the verify call (what the bars show), and about 30–180× for the whole `validateUserOp` (the README table).

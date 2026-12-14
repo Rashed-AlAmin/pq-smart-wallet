@@ -3,6 +3,8 @@
 > ⚠️ **Research demo. Not audited. Testnet only. Do not use with real funds.**
 > This project adds **no new cryptography**. It measures and packages existing, unaudited post-quantum verifiers (credits below).
 
+**Try it live:** https://rashed-alamin.github.io/pq-smart-wallet/ (no wallet or install needed)
+
 
 **What does it cost, today, on Ethereum, to authorise a transaction with a post-quantum signature instead of ECDSA, and how can an existing address opt in?**
 
@@ -10,7 +12,7 @@ This repo answers that in three parts:
 
 1. **PQ-Bench.** One harness with one method measures every on-chain post-quantum verifier we could pin, side by side with ECDSA. → [METHOD.md](METHOD.md)
 2. **PQDelegate7702 ("killswitch").** An EIP-7702 delegate that lets an existing EOA add a post-quantum key, require it alongside ECDSA, and later turn ECDSA off for calls through the delegate. Read the limits below before trusting it.
-3. **Demo page.** Sign with a post-quantum key in your browser, verify it on Sepolia for free, flip one bit and watch it fail, and compare the gas with ECDSA. It runs locally (see Reproduce); design and test notes are in [demo/DESIGN.md](demo/DESIGN.md).
+3. **Demo page.** Sign with a post-quantum key in your browser, verify it on Sepolia for free, flip one bit and watch it fail, and compare the gas with ECDSA. It is hosted on GitHub Pages (link above) or runs locally (see Reproduce); design and test notes are in [demo/DESIGN.md](demo/DESIGN.md).
 
 <p>
   <img src="docs/img/demo-1-sign.jpg" alt="Demo: ML-DSA-44 key generated and message signed in the browser" width="32%">
